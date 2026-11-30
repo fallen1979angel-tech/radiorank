@@ -1,4 +1,11 @@
 <meta name='viewport' content='width=device-width, initial-scale=1'/>{
+{
+  "name": "Radio Cracker",
+  "short_name": "RC",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "icons": [
     {
       "src": "/icon-192.png",
