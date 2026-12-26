@@ -1,0 +1,4187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RadioRank 999 -- NEET PG Radiodiagnosis Tracker</title>
+  <meta name="theme-color" content="#020617">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="RadioRank 999">
+  <link rel="manifest" id="pwa-manifest-link">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin="anonymous"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500 selection:text-slate-950">
+  <div id="root"></div>
+
+  <script>
+    // Your Firebase web config. Replace the object, or set it to null to run local-only.
+    // ==CONFIG_START==
+    const MY_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCZKW4HwdSWZBOc0NWOCZGvtDTzJ6xmAyk",
+      authDomain: "neetpg-cd308.firebaseapp.com",
+      projectId: "neetpg-cd308",
+      storageBucket: "neetpg-cd308.firebasestorage.app",
+      messagingSenderId: "832125557865",
+      appId: "1:832125557865:web:45cbfafb7aac5165f596f8",
+      measurementId: "G-FPC05GSHWP"
+    };
+    // ==CONFIG_END==
+
+    // Inline PWA Manifest so Android Chrome shows "Install App" when hosted on GitHub Pages
+    (function setupManifest() {
+      const iconSvg = encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+          '<rect width="512" height="512" rx="112" fill="#0f172a"/>' +
+          '<circle cx="256" cy="256" r="170" fill="none" stroke="#06b6d4" stroke-width="34"/>' +
+          '<circle cx="256" cy="256" r="85" fill="none" stroke="#10b981" stroke-width="26"/>' +
+          '<circle cx="256" cy="256" r="24" fill="#f8fafc"/>' +
+        '</svg>'
+      );
+      const manifest = {
+        name: "RadioRank 999 -- NEET PG Radiodiagnosis",
+        short_name: "RadioRank 999",
+        description: "20,000 QBank Tracker, Forgetting Curve & AIR < 1000 Predictor",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        background_color: "#020617",
+        theme_color: "#06b6d4",
+        icons: [
+          {
+            src: "data:image/svg+xml," + iconSvg,
+            sizes: "192x192 512x512",
+            type: "image/svg+xml",
+            purpose: "any maskable"
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const link = document.getElementById("pwa-manifest-link");
+      if (link) link.href = URL.createObjectURL(blob);
+
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      }
+    })();
+  </script>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signInAnonymously,
+      signInWithCustomToken,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.FB = {
+      initializeApp, getApps, getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+      getRedirectResult, signInAnonymously, signInWithCustomToken, signOut, onAuthStateChanged,
+      getFirestore, doc, setDoc, onSnapshot
+    };
+    window.dispatchEvent(new Event("fb-ready"));
+  </script>
+
+  <script type="text/babel">
+
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    const LOCAL_CACHE_KEY = "radiorank_1000_cache_v3";
+
+    const THEMES = {
+      radiologyDark: {
+        id: "radiologyDark",
+        name: "Radiology Dark",
+        badge: "Slate & Cyan",
+        bg: "bg-slate-950",
+        surface: "bg-slate-900",
+        surfaceAlt: "bg-slate-800/80",
+        border: "border-slate-800",
+        text: "text-slate-100",
+        textMuted: "text-slate-400",
+        accent: "bg-cyan-500 hover:bg-cyan-400 text-slate-950",
+        accentText: "text-cyan-400",
+        accentBorder: "border-cyan-500/40",
+        accentSoft: "bg-cyan-500/10",
+        chartPrimary: "#06b6d4",
+        chartSecondary: "#64748b",
+        chartTrack: "#1e293b"
+      },
+      oledBlack: {
+        id: "oledBlack",
+        name: "Pure OLED Black",
+        badge: "Battery Saver",
+        bg: "bg-black",
+        surface: "bg-neutral-950",
+        surfaceAlt: "bg-neutral-900",
+        border: "border-neutral-800",
+        text: "text-neutral-100",
+        textMuted: "text-neutral-400",
+        accent: "bg-emerald-500 hover:bg-emerald-400 text-black",
+        accentText: "text-emerald-400",
+        accentBorder: "border-emerald-500/40",
+        accentSoft: "bg-emerald-500/10",
+        chartPrimary: "#10b981",
+        chartSecondary: "#525252",
+        chartTrack: "#171717"
+      },
+      daylightWhite: {
+        id: "daylightWhite",
+        name: "Crisp Daylight",
+        badge: "High Contrast",
+        bg: "bg-slate-50",
+        surface: "bg-white",
+        surfaceAlt: "bg-slate-100",
+        border: "border-slate-200",
+        text: "text-slate-900",
+        textMuted: "text-slate-500",
+        accent: "bg-blue-600 hover:bg-blue-700 text-white",
+        accentText: "text-blue-600",
+        accentBorder: "border-blue-600/30",
+        accentSoft: "bg-blue-50",
+        chartPrimary: "#2563eb",
+        chartSecondary: "#94a3b8",
+        chartTrack: "#e2e8f0"
+      },
+      forestGreen: {
+        id: "forestGreen",
+        name: "E-Ink Forest",
+        badge: "Eye Comfort",
+        bg: "bg-[#0c1a14]",
+        surface: "bg-[#12261d]",
+        surfaceAlt: "bg-[#183327]",
+        border: "border-[#234737]",
+        text: "text-emerald-50",
+        textMuted: "text-emerald-300/70",
+        accent: "bg-lime-400 hover:bg-lime-300 text-emerald-950",
+        accentText: "text-lime-400",
+        accentBorder: "border-lime-400/40",
+        accentSoft: "bg-lime-400/10",
+        chartPrimary: "#a3e635",
+        chartSecondary: "#4d7c67",
+        chartTrack: "#183327"
+      },
+      focusAmber: {
+        id: "focusAmber",
+        name: "Night Amber",
+        badge: "Low Blue Light",
+        bg: "bg-[#140e07]",
+        surface: "bg-[#1f160b]",
+        surfaceAlt: "bg-[#2b1f10]",
+        border: "border-[#3d2c17]",
+        text: "text-amber-50",
+        textMuted: "text-amber-200/65",
+        accent: "bg-amber-500 hover:bg-amber-400 text-stone-950",
+        accentText: "text-amber-400",
+        accentBorder: "border-amber-500/40",
+        accentSoft: "bg-amber-500/10",
+        chartPrimary: "#f59e0b",
+        chartSecondary: "#785a3a",
+        chartTrack: "#2b1f10"
+      }
+    };
+
+    const RADIOLOGY_BADGES = [
+      { days: 1, title: "Junior Intern", subtitle: "First Scan Acquired", icon: "🩺" },
+      { days: 3, title: "X-Ray Observer", subtitle: "3-Day Consistency", icon: "🩻" },
+      { days: 7, title: "USG Junior Resident", subtitle: "7-Day Unbroken Streak", icon: "📡" },
+      { days: 14, title: "CT Protocol Master", subtitle: "14-Day Diagnostic Flow", icon: "🧠" },
+      { days: 30, title: "MRI Senior Resident", subtitle: "30-Day High-Yield Focus", icon: "🧲" },
+      { days: 60, title: "Interventional Fellow", subtitle: "60-Day Elite Discipline", icon: "⚡" },
+      { days: 100, title: "AIR < 1000 Radiologist", subtitle: "100-Day Mastery Rank", icon: "🏆" }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      targetQuestions: 20000,
+      examDate: "2027-08-01",
+      forgettingRate: 8,
+      manualDailyGoal: null,
+      theme: "radiologyDark",
+      startDate: new Date().toISOString().split("T")[0],
+      pomoFocusMins: 50,
+      pomoShortBreakMins: 10,
+      pomoLongBreakMins: 25
+    };
+
+    const getTodayStr = () => {
+      const now = new Date();
+      return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+    };
+
+    const daysBetween = (d1, d2) =>
+      Math.round((new Date(d2 + "T00:00:00") - new Date(d1 + "T00:00:00")) / 86400000);
+
+    const formatMinutes = (mins) => {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return h === 0 ? `${m}m` : `${h}h ${m}m`;
+    };
+
+    const playChime = () => {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.48);
+        });
+      } catch (e) {}
+    };
+
+    function parseFirebaseSnippet(rawText) {
+      if (!rawText || typeof rawText !== "string") return null;
+      const trimmed = rawText.trim();
+      if (!trimmed) return null;
+      try {
+        return JSON.parse(trimmed);
+      } catch (e) {
+        const start = trimmed.indexOf("{");
+        const end = trimmed.lastIndexOf("}");
+        if (start === -1 || end === -1 || end <= start) return null;
+        const objBody = trimmed.slice(start, end + 1);
+        try {
+          const jsonified = objBody
+            .replace(/\/\/.*$/gm, "")
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'/g, '"')
+            .replace(/,\s*}/g, "}");
+          const parsed = JSON.parse(jsonified);
+          return parsed && parsed.apiKey ? parsed : null;
+        } catch (err) {
+          return null;
+        }
+      }
+    }
+
+    // =======================================================================
+    // SAND CLOCK (HOURGLASS) ENGINE
+    // One grain per second. The upper sand and the lower pile are both made of
+    // exactly `total` grains of the same area (area of sand / total seconds).
+    // =======================================================================
+    function sandRng(seed) {
+      let a = seed | 0;
+      return function () {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Standard normal number from the seeded generator (Box-Muller)
+    function sandGauss(rng) {
+      const u = Math.max(1e-9, rng());
+      const v = rng();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * v);
+    }
+
+    // Glass profile: a short tube at the neck that flares smoothly into straight bulb walls.
+    // t = distance from the neck (0) towards the far end of the chamber (Hch).
+    function makeSandGlass(Hch, wm, wn) {
+      const tf = Hch * 0.5;
+      const w = (t) => {
+        if (t <= 0) return wn;
+        if (t >= tf) return wm;
+        const u = t / tf;
+        return wn + (wm - wn) * u * u * (3 - 2 * u);
+      };
+      // smallest t at which the glass is at least x wide
+      const tWall = (x) => {
+        if (x <= wn) return 0;
+        if (x >= wm) return tf;
+        let lo = 0;
+        let hi = tf;
+        for (let i = 0; i < 22; i++) {
+          const mid = (lo + hi) / 2;
+          if (w(mid) < x) lo = mid;
+          else hi = mid;
+        }
+        return hi;
+      };
+      let area = 0;
+      const n = 240;
+      for (let i = 0; i < n; i++) area += 2 * w(((i + 0.5) / n) * Hch) * (Hch / n);
+      return { Hch, wm, wn, tf, w, tWall, area };
+    }
+
+    // Stable colour / jitter of the grain that sits at (column, level).
+    function sandHash(a, b, k) {
+      let h = (Math.imul(a + 1, 374761393) + Math.imul(b + 1, 668265263) + Math.imul(k, 1274126177)) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      h ^= h >>> 16;
+      return (h >>> 0) / 4294967296;
+    }
+
+    const SAND_TOPPLE = 0.9; // how reliably an over-steep spot avalanches
+
+    // The lower pile. A grain falls onto the first grain it meets (the top of the centre
+    // column), then does a short random walk of unit steps (a Galton-board path, so the
+    // sideways displacement follows a bell curve). Over-steep spots then avalanche a grain
+    // at a time until the slope sits at the natural angle of repose (about 33 degrees).
+    function SandPile(nc, maxH, seed) {
+      this.nc = nc;
+      this.maxH = maxH;
+      this.H = new Int32Array(nc);
+      this.rng = sandRng(seed);
+      this.count = 0;
+      this.peak = 0;
+      // spread of the first bounce, in columns (bell curve)
+      this.sigma = Math.max(1.3, Math.min(4, nc * 0.022));
+    }
+    SandPile.prototype.nearestOpen = function (col) {
+      for (let d = 1; d < this.nc; d++) {
+        const l = col - d;
+        const r = col + d;
+        if (l >= 0 && this.H[l] < this.maxH[l]) return l;
+        if (r < this.nc && this.H[r] < this.maxH[r]) return r;
+      }
+      return col;
+    };
+    SandPile.prototype.drop = function (record) {
+      const nc = this.nc;
+      const H = this.H;
+      const maxH = this.maxH;
+      const rng = this.rng;
+      let col = Math.round((nc - 1) / 2 + (rng() - 0.5));
+      col = Math.max(0, Math.min(nc - 1, col));
+      if (H[col] >= maxH[col]) col = this.nearestOpen(col);
+      const path = record ? [[col, H[col]]] : null;
+
+      // 1) the grain hits the first grain it meets and bounces sideways. The sideways distance
+      //    follows a normal (bell) curve. A bounce can only lose energy, so it never lands higher
+      //    than the spot it hit.
+      const D = Math.round(sandGauss(rng) * this.sigma);
+      let t = Math.max(0, Math.min(nc - 1, col + D));
+      const back = t > col ? -1 : 1;
+      while (t !== col && (H[t] > H[col] || H[t] >= maxH[t])) t += back;
+      if (t !== col) {
+        col = t;
+        if (record) path.push([col, H[col]]);
+      }
+      const walkEnd = record ? path.length : 0;
+
+      // 2) the grain comes to rest on top of its column
+      H[col]++;
+      const changed = [col];
+      let me = col; // column of OUR grain
+      let meIdx = H[col] - 1; // and its level in that column
+
+      // 3) avalanches: while a spot is steeper than the angle of repose, its top grain slides on
+      const work = [col - 1, col, col + 1];
+      let guard = 0;
+      while (work.length && guard++ < 6000) {
+        const c = work.pop();
+        if (c < 0 || c >= nc || H[c] <= 0) continue;
+        const first = rng() < 0.5 ? -1 : 1;
+        for (let q = 0; q < 2; q++) {
+          const dir = q === 0 ? first : -first;
+          const nb = c + dir;
+          if (nb < 0 || nb >= nc || H[nb] >= maxH[nb]) continue;
+          const d1 = H[c] - H[nb];
+          if (d1 < 1) continue;
+          const room = dir > 0 ? nc - 1 - c : c;
+          const d3 = room >= 3 ? H[c] - H[c + 3 * dir] : 0;
+          if ((d1 >= 2 || d3 >= 3) && rng() < SAND_TOPPLE) {
+            // only follow our own grain, and only if it is still the top grain of that column
+            const wasMe = c === me && H[c] - 1 === meIdx;
+            H[c]--;
+            H[nb]++;
+            changed.push(c, nb);
+            if (wasMe) {
+              me = nb;
+              meIdx = H[nb] - 1;
+              if (record) path.push([nb, meIdx]);
+            }
+            work.push(c - dir, nb + dir, nb, c);
+            break;
+          }
+        }
+      }
+
+      this.count++;
+      for (let i = 0; i < changed.length; i++) if (H[changed[i]] > this.peak) this.peak = H[changed[i]];
+      return { col: me, h: meIdx, path, walkEnd, changed };
+    };
+
+    // Grid of grains for a given amount of sand S: grain area = S / total.
+    function sandGrid(glass, S, N) {
+      const g0 = Math.sqrt(S / N);
+      const nc = Math.max(5, Math.round((2 * glass.wm) / g0));
+      const g = (2 * glass.wm) / nc;
+      const cap = Math.floor((0.9 * glass.Hch) / g);
+      const maxH = new Int32Array(nc);
+      for (let i = 0; i < nc; i++) {
+        const edge = Math.min(glass.wm, Math.abs((i + 0.5) * g - glass.wm) + g / 2);
+        maxH[i] = Math.max(1, Math.min(cap, Math.floor((glass.Hch - glass.tWall(edge)) / g)));
+      }
+      return { g, nc, maxH, S: N * g * g };
+    }
+
+    // Largest amount of sand whose final pile still fits comfortably in the lower bulb.
+    const SAND_FIT_CACHE = {};
+    function sandFit(glass, N, seed) {
+      const key = [glass.Hch, glass.wm.toFixed(2), glass.wn.toFixed(2), N].join("|");
+      if (SAND_FIT_CACHE[key]) return SAND_FIT_CACHE[key];
+      let lo = 0.08 * glass.area;
+      let hi = 0.82 * glass.area;
+      let best = null;
+      const limit = 0.66 * glass.Hch;
+      const iterations = N > 4000 ? 7 : 9;
+      for (let it = 0; it < iterations; it++) {
+        const S = (lo + hi) / 2;
+        const grid = sandGrid(glass, S, N);
+        const pile = new SandPile(grid.nc, grid.maxH, seed);
+        for (let i = 0; i < N; i++) pile.drop(false);
+        if (pile.peak * grid.g <= limit) {
+          best = grid;
+          lo = S;
+        } else {
+          hi = S;
+        }
+      }
+      best = best || sandGrid(glass, lo, N);
+      SAND_FIT_CACHE[key] = best;
+      return best;
+    }
+
+    function paintSandGrain(ctx, x, y, g, tint) {
+      ctx.fillStyle =
+        "hsl(" + (35 + tint * 12).toFixed(1) + "," + (55 + tint * 20).toFixed(1) + "%," + (48 + tint * 26).toFixed(1) + "%)";
+      if (g >= 5) {
+        ctx.beginPath();
+        ctx.arc(x, y, g * 0.6, 0, 6.2832);
+        ctx.fill();
+      } else {
+        ctx.fillRect(x - g * 0.55, y - g * 0.55, g * 1.1, g * 1.1);
+      }
+    }
+
+    function sandRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.arcTo(x + w, y, x + w, y + r, r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+      ctx.lineTo(x + r, y + h);
+      ctx.arcTo(x, y + h, x, y + h - r, r);
+      ctx.lineTo(x, y + r);
+      ctx.arcTo(x, y, x + r, y, r);
+      ctx.closePath();
+    }
+
+    function SandClockEngine(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+      this.cfg = null;
+      this.geo = null;
+      this.pile = null;
+      this.elapsed = 0;
+      this.total = 0;
+      this.level = 0;
+      this.seed = (Math.random() * 2147483647) | 0;
+      this.falling = [];
+      this.dirty = true;
+      this.dead = false;
+      this.raf = 0;
+      const self = this;
+      const loop = function () {
+        if (self.dead) return;
+        try {
+          self.tick();
+        } catch (e) {
+          /* never let a drawing error stop the timer UI */
+        }
+        self.raf = requestAnimationFrame(loop);
+      };
+      this.raf = requestAnimationFrame(loop);
+    }
+
+    SandClockEngine.prototype.destroy = function () {
+      this.dead = true;
+      cancelAnimationFrame(this.raf);
+    };
+
+    SandClockEngine.prototype.configure = function (cfg) {
+      const p = this.cfg;
+      if (
+        p &&
+        p.width === cfg.width &&
+        p.height === cfg.height &&
+        p.bandH === cfg.bandH &&
+        p.total === cfg.total &&
+        p.dpr === cfg.dpr &&
+        p.accent === cfg.accent
+      )
+        return;
+      if (!p || p.total !== cfg.total) {
+        this.seed = (Math.random() * 2147483647) | 0;
+        this.elapsed = 0;
+      }
+      this.cfg = cfg;
+      this.total = cfg.total;
+      this.canvas.width = Math.round(cfg.width * cfg.dpr);
+      this.canvas.height = Math.round(cfg.height * cfg.dpr);
+      this.canvas.style.width = cfg.width + "px";
+      this.canvas.style.height = cfg.height + "px";
+      this.build();
+      this.rebuild(this.elapsed);
+    };
+
+    SandClockEngine.prototype.build = function () {
+      const c = this.cfg;
+      const N = c.total;
+      const P = 10;
+      const Hch = Math.floor((c.height - c.bandH) / 2 - P - 8);
+      this.geo = null;
+      if (Hch < 50 || c.width < 90) return;
+      const wm = Math.min(c.width * 0.4, Hch * 0.66);
+      let glass = makeSandGlass(Hch, wm, 5);
+      const g0 = Math.sqrt((0.5 * glass.area) / N);
+      const wn = Math.max(5, Math.min(wm * 0.2, g0 * 0.6));
+      glass = makeSandGlass(Hch, wm, wn);
+      const grid = sandFit(glass, N, this.seed);
+
+      const step = Math.max(0.5, (2 * wm) / 260);
+      const xs = [];
+      const wall = [];
+      for (let x = -wm + step / 2; x < wm; x += step) {
+        xs.push(x);
+        wall.push(glass.tWall(Math.abs(x)));
+      }
+      const cx = c.width / 2;
+      const yU = c.height / 2 - c.bandH / 2;
+      const yL = c.height / 2 + c.bandH / 2;
+      this.geo = {
+        glass,
+        grid,
+        cx,
+        yU,
+        yL,
+        P,
+        xs,
+        wall,
+        step,
+        dipDepth: Math.min(Hch * 0.07, 3 + wm * 0.09),
+        dipSigma: wm * 0.28,
+        floorY: yL + Hch
+      };
+      this.makeLayers();
+    };
+
+    SandClockEngine.prototype.makeLayers = function () {
+      const geo = this.geo;
+      const c = this.cfg;
+      const dpr = c.dpr;
+      const glass = geo.glass;
+      const wm = glass.wm;
+      const wn = glass.wn;
+      const Hch = glass.Hch;
+      const cx = geo.cx;
+      const yU = geo.yU;
+      const yL = geo.yL;
+      const ink = getComputedStyle(this.canvas).color || "rgb(200,210,220)";
+
+      // ---- glass + frame (static layer) ----
+      const gl = document.createElement("canvas");
+      gl.width = this.canvas.width;
+      gl.height = this.canvas.height;
+      const g2 = gl.getContext("2d");
+      g2.scale(dpr, dpr);
+      g2.lineJoin = "round";
+      g2.lineCap = "round";
+      const N = 48;
+      const stub = 14;
+      const drawChamber = (dir, y0) => {
+        // dir = -1 for the upper chamber (grows upwards), +1 for the lower one
+        const left = [];
+        const right = [];
+        for (let i = 0; i <= N; i++) {
+          const t = Hch * (1 - i / N);
+          left.push([cx - glass.w(t), y0 + dir * t]);
+          right.push([cx + glass.w(t), y0 + dir * t]);
+        }
+        left.push([cx - wn, y0 - dir * stub]);
+        right.push([cx + wn, y0 - dir * stub]);
+        // glass tint
+        g2.beginPath();
+        left.forEach((p, i) => (i ? g2.lineTo(p[0], p[1]) : g2.moveTo(p[0], p[1])));
+        for (let i = right.length - 1; i >= 0; i--) g2.lineTo(right[i][0], right[i][1]);
+        g2.closePath();
+        g2.globalAlpha = 0.07;
+        g2.fillStyle = ink;
+        g2.fill();
+        // walls
+        g2.globalAlpha = 0.55;
+        g2.strokeStyle = ink;
+        g2.lineWidth = 2.5;
+        [left, right].forEach((pts) => {
+          g2.beginPath();
+          pts.forEach((p, i) => (i ? g2.lineTo(p[0], p[1]) : g2.moveTo(p[0], p[1])));
+          g2.stroke();
+        });
+        // soft highlight on the left wall
+        g2.globalAlpha = 0.16;
+        g2.lineWidth = 3;
+        g2.strokeStyle = "#ffffff";
+        g2.beginPath();
+        for (let i = 4; i < N - 3; i++) {
+          const p = left[i];
+          if (i === 4) g2.moveTo(p[0] + 7, p[1]);
+          else g2.lineTo(p[0] + 7, p[1]);
+        }
+        g2.stroke();
+        g2.globalAlpha = 1;
+      };
+      drawChamber(-1, yU);
+      drawChamber(1, yL);
+      // end plates
+      g2.fillStyle = c.accent || ink;
+      g2.globalAlpha = 0.9;
+      sandRoundRect(g2, cx - wm - 12, yU - Hch - geo.P, 2 * wm + 24, geo.P, 4);
+      g2.fill();
+      sandRoundRect(g2, cx - wm - 12, yL + Hch, 2 * wm + 24, geo.P, 4);
+      g2.fill();
+      g2.globalAlpha = 1;
+      this.glassLayer = gl;
+
+      // ---- lower pile layer ----
+      const pl = document.createElement("canvas");
+      pl.width = Math.ceil((2 * wm + 2) * dpr);
+      pl.height = Math.ceil((Hch + 2) * dpr);
+      this.pileLayer = pl;
+      this.pileCtx = pl.getContext("2d");
+      this.pileCtx.scale(dpr, dpr);
+
+      // ---- sand texture for the upper chamber (same grains as the pile) ----
+      const g = geo.grid.g;
+      const cells = Math.max(4, Math.round(Math.max(36, Math.min(150, g * 12)) / g));
+      const cs = g;
+      const T = cells * cs;
+      const tile = document.createElement("canvas");
+      tile.width = Math.max(1, Math.round(T * dpr));
+      tile.height = Math.max(1, Math.round(T * dpr));
+      const t2 = tile.getContext("2d");
+      t2.scale(dpr, dpr);
+      t2.fillStyle = "hsl(34,50%,34%)";
+      t2.fillRect(0, 0, T, T);
+      const trng = sandRng(12345);
+      for (let i = 0; i < cells; i++) {
+        for (let j = 0; j < cells; j++) {
+          paintSandGrain(t2, (i + 0.5) * cs, (j + 0.5) * cs, cs, trng());
+        }
+      }
+      this.sandPattern = this.ctx.createPattern(tile, "repeat");
+    };
+
+    SandClockEngine.prototype.colX = function (col) {
+      const geo = this.geo;
+      return geo.cx - geo.glass.wm + (col + 0.5) * geo.grid.g;
+    };
+    SandClockEngine.prototype.rowY = function (h) {
+      const geo = this.geo;
+      return geo.floorY - (h + 0.5) * geo.grid.g;
+    };
+
+    SandClockEngine.prototype.paintCell = function (c, h) {
+      const geo = this.geo;
+      const g = geo.grid.g;
+      const x = 1 + (c + 0.5) * g + (sandHash(c, h, 2) - 0.5) * g * 0.18;
+      const y = 1 + geo.glass.Hch - (h + 0.5) * g + (sandHash(c, h, 3) - 0.5) * g * 0.08;
+      paintSandGrain(this.pileCtx, x, y, g, sandHash(c, h, 1));
+    };
+
+    // Repaint the columns a..b of the pile (and their neighbours' overlap) from the height field.
+    SandClockEngine.prototype.paintRange = function (a, b) {
+      const geo = this.geo;
+      const g = geo.grid.g;
+      const nc = geo.grid.nc;
+      const H = this.pile.H;
+      const ctx = this.pileCtx;
+      a = Math.max(0, a - 1);
+      b = Math.min(nc - 1, b + 1);
+      const x0 = 1 + a * g;
+      const x1 = 1 + (b + 1) * g;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, 0, x1 - x0, geo.glass.Hch + 2);
+      ctx.clip();
+      ctx.clearRect(x0, 0, x1 - x0, geo.glass.Hch + 2);
+      for (let c = Math.max(0, a - 1); c <= Math.min(nc - 1, b + 1); c++) {
+        for (let h = 0; h < H[c]; h++) this.paintCell(c, h);
+      }
+      ctx.restore();
+    };
+
+    SandClockEngine.prototype.commit = function (r) {
+      let lo = r.col;
+      let hi = r.col;
+      for (let i = 0; i < r.changed.length; i++) {
+        if (r.changed[i] < lo) lo = r.changed[i];
+        if (r.changed[i] > hi) hi = r.changed[i];
+      }
+      this.paintRange(lo, hi);
+      this.dirty = true;
+    };
+
+    SandClockEngine.prototype.solveLevel = function (nGrains) {
+      const geo = this.geo;
+      if (!geo || nGrains <= 0) return -1;
+      const target = nGrains * geo.grid.g * geo.grid.g;
+      const xs = geo.xs;
+      const wall = geo.wall;
+      const Hch = geo.glass.Hch;
+      const inv = 1 / (2 * geo.dipSigma * geo.dipSigma);
+      const dips = xs.map((x) => geo.dipDepth * Math.exp(-x * x * inv));
+      const area = (L) => {
+        let a = 0;
+        for (let i = 0; i < xs.length; i++) {
+          const h = Math.min(Hch, L - dips[i]);
+          const len = h - wall[i];
+          if (len > 0) a += len * geo.step;
+        }
+        return a;
+      };
+      let lo = 0;
+      let hi = Hch + geo.dipDepth;
+      for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2;
+        if (area(mid) < target) lo = mid;
+        else hi = mid;
+      }
+      return hi;
+    };
+
+    SandClockEngine.prototype.rebuild = function (e) {
+      this.falling = [];
+      this.elapsed = e;
+      const geo = this.geo;
+      if (!geo) return;
+      this.pile = new SandPile(geo.grid.nc, geo.grid.maxH, this.seed);
+      this.pileCtx.clearRect(0, 0, 2 * geo.glass.wm + 2, geo.glass.Hch + 2);
+      for (let i = 0; i < e; i++) this.pile.drop(false);
+      this.paintRange(0, geo.grid.nc - 1);
+      this.level = this.solveLevel(this.total - e);
+      this.dirty = true;
+    };
+
+    SandClockEngine.prototype.spawn = function () {
+      const geo = this.geo;
+      const g = geo.grid.g;
+      const r = this.pile.drop(true);
+      const pts = r.path.map((p) => ({ x: this.colX(p[0]), y: this.rowY(p[1]) }));
+      const last = pts[pts.length - 1];
+      last.x += (sandHash(r.col, r.h, 2) - 0.5) * g * 0.18;
+      last.y += (sandHash(r.col, r.h, 3) - 0.5) * g * 0.08;
+      r.tint = sandHash(r.col, r.h, 1);
+      // segment 0 is the bounce (a flying arc) when the grain moved sideways on impact; every
+      // other segment is rolling down the slope
+      const segs = pts.length - 1;
+      const bounce = r.walkEnd === 2 && segs >= 1;
+      const durs = [];
+      let rollTotal = 0;
+      for (let j = 0; j < segs; j++) {
+        if (j === 0 && bounce) {
+          const dx = Math.abs(pts[1].x - pts[0].x);
+          durs.push(Math.min(0.34, 0.16 + dx / 400));
+        } else {
+          durs.push(0.06);
+          rollTotal += 0.06;
+        }
+      }
+      const rollScale = rollTotal > 0.4 ? 0.4 / rollTotal : 1;
+      for (let j = 0; j < segs; j++) if (!(j === 0 && bounce)) durs[j] *= rollScale;
+      const tFall = 0.36;
+      const hop = bounce ? Math.max(g * 0.9, Math.abs(pts[1].x - pts[0].x) * 0.35) : 0;
+      this.falling.push({
+        r,
+        pts,
+        durs,
+        bounce,
+        hop,
+        x0: geo.cx + (sandHash(r.col, r.h, 4) - 0.5) * g * 0.3,
+        y0: geo.yU - 2,
+        tFall,
+        t0: performance.now(),
+        dur: (tFall + durs.reduce((a, b) => a + b, 0)) * 1000
+      });
+    };
+
+    SandClockEngine.prototype.fallPos = function (f, now) {
+      let t = (now - f.t0) / 1000;
+      const p0 = f.pts[0];
+      if (t < 0) t = 0;
+      if (t < f.tFall) {
+        const u = t / f.tFall;
+        return { x: f.x0 + (p0.x - f.x0) * u, y: f.y0 + (p0.y - f.y0) * u * u };
+      }
+      t -= f.tFall;
+      for (let j = 0; j < f.durs.length; j++) {
+        if (t < f.durs[j]) {
+          const u = t / f.durs[j];
+          const a = f.pts[j];
+          const b = f.pts[j + 1];
+          if (j === 0 && f.bounce) {
+            // flying arc: up and over, landing at b
+            return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u - f.hop * 4 * u * (1 - u) };
+          }
+          // rolling: straight along the slope, speeding up as it goes (never upwards)
+          return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u * u };
+        }
+        t -= f.durs[j];
+      }
+      return f.pts[f.pts.length - 1];
+    };
+
+    SandClockEngine.prototype.setElapsed = function (e) {
+      e = Math.max(0, Math.min(this.total, Math.round(e)));
+      if (!this.geo) {
+        this.elapsed = e;
+        return;
+      }
+      if (e === this.elapsed) return;
+      if (e < this.elapsed) {
+        this.seed = (Math.random() * 2147483647) | 0;
+        this.rebuild(e);
+        return;
+      }
+      if (e - this.elapsed > 3) {
+        this.rebuild(e);
+        return;
+      }
+      for (let k = this.elapsed; k < e; k++) this.spawn();
+      this.elapsed = e;
+      this.level = this.solveLevel(this.total - e);
+      this.dirty = true;
+    };
+
+    SandClockEngine.prototype.tick = function () {
+      if (!this.geo) return;
+      const now = performance.now();
+      for (let i = this.falling.length - 1; i >= 0; i--) {
+        if (now - this.falling[i].t0 >= this.falling[i].dur) {
+          this.commit(this.falling[i].r);
+          this.falling.splice(i, 1);
+        }
+      }
+      if (!this.dirty && !this.falling.length) return;
+      this.draw(now);
+      this.dirty = false;
+    };
+
+    SandClockEngine.prototype.draw = function (now) {
+      const ctx = this.ctx;
+      const c = this.cfg;
+      const geo = this.geo;
+      const dpr = c.dpr;
+      const glass = geo.glass;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+      // upper sand: everything under a surface that dips towards the neck
+      if (this.level > 0) {
+        const xs = geo.xs;
+        const wall = geo.wall;
+        const inv = 1 / (2 * geo.dipSigma * geo.dipSigma);
+        ctx.beginPath();
+        for (let i = 0; i < xs.length; i++) {
+          const dip = geo.dipDepth * Math.exp(-xs[i] * xs[i] * inv);
+          const t = Math.max(wall[i], Math.min(glass.Hch, this.level - dip));
+          const px = (geo.cx + xs[i]) * dpr;
+          const py = (geo.yU - t) * dpr;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        for (let i = xs.length - 1; i >= 0; i--) {
+          ctx.lineTo((geo.cx + xs[i]) * dpr, (geo.yU - wall[i]) * dpr);
+        }
+        ctx.closePath();
+        ctx.fillStyle = this.sandPattern;
+        ctx.fill();
+      }
+
+      // lower pile
+      ctx.drawImage(this.pileLayer, (geo.cx - glass.wm - 1) * dpr, (geo.yL - 1) * dpr);
+
+      // falling grains
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const g = geo.grid.g;
+      for (let i = 0; i < this.falling.length; i++) {
+        const f = this.falling[i];
+        const p = this.fallPos(f, now);
+        if (g < 5) {
+          // a faint motion streak keeps a tiny grain visible without making it bigger
+          const q = this.fallPos(f, now - 60);
+          ctx.globalAlpha = 0.35;
+          ctx.strokeStyle = "hsl(40,70%,70%)";
+          ctx.lineCap = "round";
+          ctx.lineWidth = Math.max(1, g * 0.7);
+          ctx.beginPath();
+          ctx.moveTo(q.x, q.y);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        paintSandGrain(ctx, p.x, p.y, g, f.r.tint);
+      }
+
+      // glass on top
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this.glassLayer, 0, 0);
+    };
+
+    // Keeps the fullscreen timer upright: takes the direction of "up" (the phone's accelerometer,
+    // in screen coordinates: x to the right, y towards the top edge) and reports 0 / 90 / 180 / 270.
+    function makeRotationTracker(onRotate) {
+      let ex = null;
+      let ey = null;
+      let cur = null;
+      let cand = null;
+      let candAt = 0;
+      return function (mx, my) {
+        if (!isFinite(mx) || !isFinite(my)) return;
+        ex = ex === null ? mx : ex * 0.8 + mx * 0.2;
+        ey = ey === null ? my : ey * 0.8 + my * 0.2;
+        if (Math.hypot(ex, ey) < 3) return; // lying flat: keep whatever we have
+        const ang = (Math.atan2(ex, ey) * 180) / Math.PI;
+        const snapped = (((Math.round(ang / 90) * 90) % 360) + 360) % 360;
+        const now = performance.now();
+        if (cur === null) {
+          cur = snapped;
+          onRotate(cur);
+          return;
+        }
+        const diff = Math.abs((((ang - cur) % 360) + 540) % 360 - 180);
+        if (diff < 60 || snapped === cur) {
+          cand = null;
+          return;
+        }
+        if (cand !== snapped) {
+          cand = snapped;
+          candAt = now;
+          return;
+        }
+        if (now - candAt > 400) {
+          cur = snapped;
+          cand = null;
+          onRotate(cur);
+        }
+      };
+    }
+
+    function MeasuredBox({ className, children }) {
+      const ref = useRef(null);
+      const [size, setSize] = useState({ w: 0, h: 0 });
+      useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const measure = () =>
+          setSize((prev) => {
+            const w = Math.round(el.clientWidth);
+            const h = Math.round(el.clientHeight);
+            return prev.w === w && prev.h === h ? prev : { w, h };
+          });
+        measure();
+        if (typeof ResizeObserver === "undefined") {
+          window.addEventListener("resize", measure);
+          return () => window.removeEventListener("resize", measure);
+        }
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        return () => ro.disconnect();
+      }, []);
+      return (
+        <div ref={ref} className={className}>
+          {children(size)}
+        </div>
+      );
+    }
+
+    function SandClock({ width, height, bandH, total, elapsed, accent }) {
+      const ref = useRef(null);
+      const engRef = useRef(null);
+      useEffect(() => {
+        const eng = new SandClockEngine(ref.current);
+        engRef.current = eng;
+        return () => {
+          eng.destroy();
+          engRef.current = null;
+        };
+      }, []);
+      useEffect(() => {
+        const eng = engRef.current;
+        if (!eng || width < 90 || height < 120) return;
+        eng.configure({
+          width,
+          height,
+          bandH,
+          total,
+          dpr: Math.min(3, window.devicePixelRatio || 1),
+          accent
+        });
+        eng.setElapsed(elapsed);
+      }, [width, height, bandH, total, accent]);
+      useEffect(() => {
+        const eng = engRef.current;
+        if (eng && eng.cfg) eng.setElapsed(elapsed);
+      }, [elapsed]);
+      return <canvas ref={ref} style={{ position: "absolute", left: 0, top: 0 }} />;
+    }
+
+    function dateStrFromMs(ms) {
+      const d = new Date(ms);
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+    }
+
+    // =======================================================================
+    // SMALL SHARED PIECES
+    // =======================================================================
+
+    // A number box you can clear completely while typing. The value is committed once it is valid
+    // (after a short pause), and clamped to min..max when you leave the box.
+    function NumberDraftInput({ value, min, max, onCommit, className, ariaLabel }) {
+      const [draft, setDraft] = useState(String(value));
+      const [focused, setFocused] = useState(false);
+      const timer = useRef(null);
+      useEffect(() => {
+        if (!focused) setDraft(String(value));
+      }, [value, focused]);
+      useEffect(() => () => clearTimeout(timer.current), []);
+      const valid = (t) => {
+        if (t.trim() === "") return null;
+        const n = Math.round(Number(t));
+        return isFinite(n) && n >= min && n <= max ? n : null;
+      };
+      return (
+        <input
+          type="text"
+          inputMode="numeric"
+          aria-label={ariaLabel}
+          value={draft}
+          onFocus={(e) => {
+            setFocused(true);
+            e.target.select();
+          }}
+          onChange={(e) => {
+            const t = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
+            setDraft(t);
+            clearTimeout(timer.current);
+            const n = valid(t);
+            if (n !== null) timer.current = setTimeout(() => onCommit(n), 700);
+          }}
+          onBlur={() => {
+            clearTimeout(timer.current);
+            setFocused(false);
+            const n = Number(draft);
+            if (draft.trim() === "" || !isFinite(n)) {
+              setDraft(String(value));
+              return;
+            }
+            const c = Math.max(min, Math.min(max, Math.round(n)));
+            setDraft(String(c));
+            if (c !== value) onCommit(c);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.target.blur();
+          }}
+          className={className}
+        />
+      );
+    }
+
+    // =======================================================================
+    // QUESTION TRACKER
+    // =======================================================================
+    const Q_PAGE = 25;
+    const Q_NEXT = { 0: 1, 1: 2, 2: 3, 3: 0 }; // tap: not attempted -> don't know -> cleared -> review again -> back
+    const Q_INFO = [
+      { id: 0, label: "Not attempted", bg: "#3f3f46", fg: "#e4e4e7" },
+      { id: 1, label: "Don't know", bg: "#dc2626", fg: "#ffffff" },
+      { id: 2, label: "Cleared", bg: "#16a34a", fg: "#ffffff" },
+      { id: 3, label: "Review again", bg: "#f59e0b", fg: "#1c1917" }
+    ];
+
+    function QuestionTracker({
+      theme,
+      compact,
+      total,
+      states,
+      page,
+      filter,
+      setPage,
+      setFilter,
+      onCycle,
+      onSetTotal,
+      onReset,
+      syncLabel,
+      size
+    }) {
+      const [optionsOpen, setOptionsOpen] = useState(false);
+      const stateOf = (i) => Number(states[i]) || 0;
+      const counts = [0, 0, 0, 0];
+      for (let i = 0; i < total; i++) counts[stateOf(i)]++;
+      const list = [];
+      for (let i = 0; i < total; i++) if (filter === "all" || stateOf(i) === filter) list.push(i);
+      const pages = Math.max(1, Math.ceil(list.length / Q_PAGE));
+      const pg = Math.min(page, pages - 1);
+      const visible = list.slice(pg * Q_PAGE, pg * Q_PAGE + Q_PAGE);
+      const sq = compact ? size || 42 : null;
+      const firstNo = visible.length ? visible[0] + 1 : 0;
+      const lastNo = visible.length ? visible[visible.length - 1] + 1 : 0;
+
+      return (
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {Q_INFO.map((q) => (
+                <button
+                  key={q.id}
+                  onClick={() => {
+                    setFilter(filter === q.id ? "all" : q.id);
+                    setPage(0);
+                  }}
+                  title={q.label}
+                  className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold"
+                  style={{
+                    backgroundColor: q.bg,
+                    color: q.fg,
+                    outline: filter === q.id ? "2px solid currentColor" : "none",
+                    outlineOffset: 1,
+                    opacity: filter === "all" || filter === q.id ? 1 : 0.55
+                  }}
+                >
+                  <span>{counts[q.id]}</span>
+                  {!compact && <span className="font-semibold opacity-90">{q.label}</span>}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setOptionsOpen(!optionsOpen)}
+              className={`rounded-lg border px-2 py-1 text-xs font-semibold ${theme.border} ${theme.textMuted}`}
+            >
+              ⚙ {total} Qs
+            </button>
+          </div>
+
+          <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: "#27272a" }}>
+            {[2, 3, 1].map((id) => (
+              <div
+                key={id}
+                style={{ width: `${(counts[id] / Math.max(1, total)) * 100}%`, backgroundColor: Q_INFO[id].bg }}
+              />
+            ))}
+          </div>
+
+          {optionsOpen && (
+            <div className={`mt-2 flex flex-wrap items-center gap-2 rounded-xl border p-2.5 ${theme.border} ${theme.surfaceAlt}`}>
+              <label className={`text-xs font-semibold ${theme.textMuted}`}>Questions to review (10–210)</label>
+              <NumberDraftInput
+                value={total}
+                min={10}
+                max={210}
+                onCommit={onSetTotal}
+                ariaLabel="Number of questions"
+                className={`w-20 rounded-lg border px-2 py-1 text-center text-sm font-bold ${theme.border} ${theme.surface} ${theme.text}`}
+              />
+              <button
+                onClick={onReset}
+                className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-xs font-bold text-red-400"
+              >
+                Reset all
+              </button>
+              {syncLabel && <span className={`text-[10px] ${theme.textMuted}`}>{syncLabel}</span>}
+            </div>
+          )}
+
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <button
+              onClick={() => setPage(Math.max(0, pg - 1))}
+              disabled={pg === 0}
+              className={`rounded-lg border px-2.5 py-1 text-sm font-bold ${theme.border} ${pg === 0 ? "opacity-30" : ""}`}
+            >
+              ‹
+            </button>
+            <div className={`text-xs font-semibold ${theme.textMuted}`}>
+              {visible.length ? (filter === "all" ? `Q ${firstNo}–${lastNo}` : `${pg * Q_PAGE + 1}–${pg * Q_PAGE + visible.length} of ${list.length}`) : "None here"}
+            </div>
+            <button
+              onClick={() => setPage(Math.min(pages - 1, pg + 1))}
+              disabled={pg >= pages - 1}
+              className={`rounded-lg border px-2.5 py-1 text-sm font-bold ${theme.border} ${pg >= pages - 1 ? "opacity-30" : ""}`}
+            >
+              ›
+            </button>
+          </div>
+
+          <div
+            className="mx-auto mt-2 grid grid-cols-5 gap-1.5"
+            style={compact ? { width: sq * 5 + 6 * 4 } : { maxWidth: 360 }}
+          >
+            {visible.map((i) => {
+              const info = Q_INFO[stateOf(i)];
+              return (
+                <button
+                  key={i}
+                  onClick={() => onCycle(i)}
+                  aria-label={`Question ${i + 1}: ${info.label}`}
+                  className="flex items-center justify-center rounded-lg text-sm font-bold select-none"
+                  style={{
+                    backgroundColor: info.bg,
+                    color: info.fg,
+                    aspectRatio: "1 / 1",
+                    width: sq || "100%",
+                    height: sq || "auto"
+                  }}
+                >
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+
+          {pages > 1 && (
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-1">
+              {Array.from({ length: pages }, (_, k) => (
+                <button
+                  key={k}
+                  onClick={() => setPage(k)}
+                  className={`h-6 min-w-[1.5rem] rounded-md px-1 text-[11px] font-bold ${
+                    k === pg ? `${theme.accentSoft} ${theme.accentText}` : theme.textMuted
+                  }`}
+                >
+                  {k + 1}
+                </button>
+              ))}
+            </div>
+          )}
+          {!compact && (
+            <p className={`mt-2 text-center text-[10px] ${theme.textMuted}`}>
+              Tap a square to change: ⚫ → 🔴 don't know → 🟢 cleared → 🟡 review again → ⚫
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    // =======================================================================
+    // RANK FORMULA (shared by the dashboard numbers and the progress chart)
+    // =======================================================================
+    function projectAirFromParts(p) {
+      const projectedFinal = p.retained + Math.max(0, p.recentAvg - p.forgetting) * p.daysRemaining;
+      const readiness = Math.min(1.2, projectedFinal / Math.max(1, p.target) + Math.min(0.15, p.streak * 0.005));
+      let air;
+      if (readiness >= 1.05) air = Math.max(120, Math.round(650 - (readiness - 1.05) * 2800));
+      else if (readiness >= 0.92) air = Math.round(650 + (1.05 - readiness) * 2600);
+      else if (readiness >= 0.7) air = Math.round(990 + (0.92 - readiness) * 18000);
+      else {
+        // readiness 0.7 -> AIR 4,950; readiness 0 -> AIR 1,50,000
+        const gap = Math.min(1, Math.max(0, (0.7 - readiness) / 0.7));
+        air = Math.round(4950 + (150000 - 4950) * gap * gap);
+      }
+      if (p.gtRank) air = Math.round(air * 0.65 + Number(p.gtRank) * 0.35);
+      // focus-time bonus: 1 rank per 2 focused minutes at AIR 1,50,000, tapering with the rank
+      const after = Math.round(air * Math.exp(-p.focusTotal / 300000));
+      return Math.min(225000, Math.max(1, after));
+    }
+
+    // =======================================================================
+    // PROGRESS CHART DATA: history up to today, then a projection to the exam date
+    // =======================================================================
+    function buildProgress(dailyLogs, settings, grandTests, todayStr, todayAir) {
+      const dates = Object.keys(dailyLogs).sort();
+      if (!dates.length) return null;
+      const start = dates[0] < todayStr ? dates[0] : todayStr;
+      const nHist = daysBetween(start, todayStr) + 1;
+      const exam = settings.examDate;
+      const nFut = Math.max(0, Math.min(500, daysBetween(todayStr, exam)));
+      const rate = Number(settings.forgettingRate) || 0;
+      const target = Number(settings.targetQuestions) || 1;
+      const addDays = (d, k) => {
+        const dt = new Date(d + "T00:00:00");
+        dt.setDate(dt.getDate() + k);
+        return new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+      };
+      const gts = grandTests.filter((g) => g.done && Number(g.rank) > 0);
+      const gtAsOf = (d) => {
+        let best = null;
+        gts.forEach((g) => {
+          const gd = g.date || "0000-00-00";
+          if (gd <= d && (!best || Number(g.gtNumber) > Number(best.gtNumber))) best = g;
+        });
+        return best ? Number(best.rank) : 0;
+      };
+
+      const labels = [];
+      const q = [];
+      const m = [];
+      const b = [];
+      const r = [];
+      const dq = [];
+      const dm = [];
+      const db = [];
+      let cq = 0;
+      let cm = 0;
+      let cb = 0;
+      let retained = 0;
+      let run = 0;
+      for (let i = 0; i < nHist; i++) {
+        const d = addDays(start, i);
+        const e = dailyLogs[d] || {};
+        const qq = Number(e.questions) || 0;
+        const mm = Number(e.focusMinutes) || 0;
+        const bb = Number(e.pomodoros) || 0;
+        dq.push(qq);
+        dm.push(mm);
+        db.push(bb);
+        cq += qq;
+        cm += mm;
+        cb += bb;
+        retained += qq;
+        if (retained > 0) retained -= Math.min(retained, qq > 0 ? rate : Math.round(rate * 1.5));
+        const streakShown = qq > 0 ? run + 1 : run;
+        run = qq > 0 ? run + 1 : 0;
+        const win = Math.min(14, i + 1);
+        const sum = dq.slice(-win).reduce((x, y) => x + y, 0);
+        const air = projectAirFromParts({
+          retained,
+          recentAvg: Math.round(sum / win),
+          daysRemaining: Math.max(1, daysBetween(d, exam)),
+          streak: streakShown,
+          focusTotal: cm,
+          target,
+          forgetting: rate,
+          gtRank: gtAsOf(d)
+        });
+        labels.push(d);
+        q.push(cq);
+        m.push(cm);
+        b.push(cb);
+        r.push(i === nHist - 1 && todayAir ? todayAir : air);
+      }
+
+      // projection: carry on at the last-14-day pace
+      const win = Math.min(14, nHist);
+      const avgQ = Math.round(dq.slice(-win).reduce((x, y) => x + y, 0) / win);
+      const avgM = dm.slice(-win).reduce((x, y) => x + y, 0) / win;
+      const avgB = db.slice(-win).reduce((x, y) => x + y, 0) / win;
+      const gtNow = gtAsOf(todayStr);
+      let fr = retained;
+      let frun = run;
+      let fcq = cq;
+      let fcm = cm;
+      let fcb = cb;
+      for (let k = 1; k <= nFut; k++) {
+        const d = addDays(todayStr, k);
+        fcq += avgQ;
+        fcm += avgM;
+        fcb += avgB;
+        fr += avgQ;
+        if (fr > 0) fr -= Math.min(fr, avgQ > 0 ? rate : Math.round(rate * 1.5));
+        frun = avgQ > 0 ? frun + 1 : 0;
+        const air = projectAirFromParts({
+          retained: fr,
+          recentAvg: avgQ,
+          daysRemaining: Math.max(1, daysBetween(d, exam)),
+          streak: frun,
+          focusTotal: fcm,
+          target,
+          forgetting: rate,
+          gtRank: gtNow
+        });
+        labels.push(d);
+        q.push(Math.round(fcq));
+        m.push(Math.round(fcm));
+        b.push(Math.round(fcb));
+        r.push(air);
+      }
+      const fmtN = (v) => Math.round(v).toLocaleString("en-IN");
+      return {
+        labels,
+        todayIdx: nHist - 1,
+        series: [
+          { key: "q", label: "Questions done", color: "#22d3ee", vals: q, fmt: fmtN },
+          { key: "m", label: "Minutes focused", color: "#34d399", vals: m, fmt: fmtN },
+          { key: "b", label: "Study blocks", color: "#fbbf24", vals: b, fmt: fmtN },
+          { key: "r", label: "Rank improvement (projected AIR)", color: "#c084fc", vals: r, fmt: (v) => "AIR #" + fmtN(v) }
+        ]
+      };
+    }
+
+    function ProgressChart({ theme, data }) {
+      const [mode, setMode] = useState("separate"); // "separate": one panel per metric in real units; "combined": all as % on one graph
+      const [hover, setHover] = useState(null);
+      if (!data) {
+        return (
+          <p className={`text-sm ${theme.textMuted}`}>
+            Log a few days of questions and focus time and your progress curves will appear here.
+          </p>
+        );
+      }
+      const N = data.labels.length;
+      const ti = data.todayIdx;
+      const idx = hover === null ? ti : hover;
+      const RANK0 = 150000;
+      const sig2 = (x) => {
+        const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, x))) - 1));
+        return Math.round(x / p) * p;
+      };
+      const short = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+      // how each curve maps to the 0..1 height of its panel, plus the labels on its y axis
+      const scaleFor = (s) => {
+        if (s.key === "r") {
+          // log scale: every 10x better rank is the same distance, so progress at the top end is still visible
+          const fin = Math.max(1, s.vals[N - 1]);
+          const lo = mode === "combined" ? fin : Math.max(1, fin * 0.7);
+          const span = Math.max(0.01, Math.log(RANK0 / lo));
+          return {
+            f: (v) => Math.min(1, Math.max(0, Math.log(RANK0 / Math.max(1, v)) / span)),
+            ticks:
+              mode === "combined"
+                ? [0, 0.25, 0.5, 0.75, 1].map((t) => ({ v: t, t: Math.round(t * 100) + "%" }))
+                : [0, 0.5, 1].map((t) => ({ v: t, t: "AIR " + sig2(RANK0 * Math.exp(-span * t)).toLocaleString("en-IN") }))
+          };
+        }
+        if (mode === "combined") {
+          const fin = Math.max(1e-9, s.vals[N - 1]);
+          return { f: (v) => v / fin, ticks: [0, 0.25, 0.5, 0.75, 1].map((t) => ({ v: t, t: Math.round(t * 100) + "%" })) };
+        }
+        const mx = Math.max(1, ...s.vals);
+        const pow = Math.pow(10, Math.floor(Math.log10(mx)));
+        const nice = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((x) => x * pow).find((x) => x >= mx * 1.02) || mx;
+        return { f: (v) => v / nice, ticks: [0, 0.5, 1].map((t) => ({ v: t, t: Math.round(nice * t).toLocaleString("en-IN") })) };
+      };
+
+      const renderPanel = (list, W, showDates, key) => {
+        const H = mode === "combined" ? 240 : showDates ? 150 : 112;
+        const L = mode === "combined" ? 40 : 76;
+        const R = 12;
+        const T = 10;
+        const B = showDates ? 26 : 8;
+        const px = (i) => L + (N <= 1 ? 0 : (i / (N - 1)) * (W - L - R));
+        const py = (v) => T + (1 - Math.min(1, Math.max(0, v))) * (H - T - B);
+        const sc = list.map(scaleFor);
+        const path = (si, a, bb) => {
+          let d = "";
+          for (let i = a; i <= bb; i++) d += (i === a ? "M" : "L") + px(i).toFixed(1) + " " + py(sc[si].f(list[si].vals[i])).toFixed(1);
+          return d;
+        };
+        const setFromEvent = (e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setHover(Math.max(0, Math.min(N - 1, Math.round(((e.clientX - r.left - L) / (W - L - R)) * (N - 1)))));
+        };
+        const nearToday = px(ti) - L < 52;
+        return (
+          <svg
+            key={key}
+            width={W}
+            height={H}
+            viewBox={`0 0 ${W} ${H}`}
+            style={{ touchAction: "pan-y", display: "block" }}
+            onPointerMove={setFromEvent}
+            onPointerDown={setFromEvent}
+          >
+            {sc[0].ticks.map((yl) => (
+              <g key={yl.v}>
+                <line x1={L} x2={W - R} y1={py(yl.v)} y2={py(yl.v)} stroke="currentColor" opacity="0.12" />
+                <text x={L - 6} y={py(yl.v) + 3} textAnchor="end" fontSize="10" fill="currentColor" opacity="0.55">
+                  {yl.t}
+                </text>
+              </g>
+            ))}
+            <line x1={px(ti)} x2={px(ti)} y1={T} y2={H - B} stroke="currentColor" opacity="0.3" strokeDasharray="3 3" />
+            {showDates && (
+              <g>
+                <text x={px(ti)} y={H - 9} textAnchor={nearToday ? "start" : "middle"} fontSize="10" fill="currentColor" opacity="0.8">
+                  Today
+                </text>
+                {!nearToday && (
+                  <text x={L} y={H - 9} textAnchor="start" fontSize="10" fill="currentColor" opacity="0.55">
+                    {short(data.labels[0])}
+                  </text>
+                )}
+                {N - 1 > ti && (
+                  <text x={W - R} y={H - 9} textAnchor="end" fontSize="10" fill="currentColor" opacity="0.55">
+                    Exam {short(data.labels[N - 1])}
+                  </text>
+                )}
+              </g>
+            )}
+            {list.map((s, si) => (
+              <g key={s.key}>
+                {ti > 0 && <path d={path(si, 0, ti)} fill="none" stroke={s.color} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />}
+                {N - 1 > ti && <path d={path(si, ti, N - 1)} fill="none" stroke={s.color} strokeWidth="2.8" strokeDasharray="0.5 6" strokeLinecap="round" />}
+                <circle cx={px(ti)} cy={py(sc[si].f(s.vals[ti]))} r="3.5" fill={s.color} />
+                {hover !== null && <circle cx={px(idx)} cy={py(sc[si].f(s.vals[idx]))} r="4" fill={s.color} stroke="white" strokeWidth="1" />}
+              </g>
+            ))}
+            {hover !== null && <line x1={px(idx)} x2={px(idx)} y1={T} y2={H - B} stroke="currentColor" opacity="0.5" />}
+          </svg>
+        );
+      };
+
+      return (
+        <div>
+          <div className="mb-3 inline-flex rounded-xl border p-0.5 text-xs font-bold" style={{ borderColor: "rgba(148,163,184,0.3)" }}>
+            {[
+              { id: "separate", label: "Each in real numbers" },
+              { id: "combined", label: "Compare (% of total)" }
+            ].map((o) => (
+              <button
+                key={o.id}
+                onClick={() => setMode(o.id)}
+                className={`rounded-lg px-3 py-1.5 ${mode === o.id ? `${theme.accentSoft} ${theme.accentText}` : theme.textMuted}`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+
+          {mode === "combined" && (
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {data.series.map((s) => (
+                <div key={s.key} className={`rounded-xl border px-2.5 py-1 text-[11px] font-bold ${theme.border}`} style={{ borderColor: s.color }}>
+                  <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                  {s.label.replace(" (projected AIR)", "")}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <MeasuredBox className="w-full">
+            {(sz) => {
+              const W = Math.max(280, sz.w || 320);
+              if (mode === "combined") return renderPanel(data.series, W, true, "all");
+              return (
+                <div className="space-y-3">
+                  {data.series.map((s, i) => (
+                    <div key={s.key}>
+                      <div className="mb-0.5 flex flex-wrap items-center justify-between gap-x-3 text-xs">
+                        <span className="flex items-center gap-1.5 font-bold">
+                          <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                          {s.label}
+                        </span>
+                        <span className={theme.textMuted}>
+                          now <b className={theme.text}>{s.fmt(s.vals[ti])}</b> → exam <b className={theme.text}>{s.fmt(s.vals[N - 1])}</b>
+                        </span>
+                      </div>
+                      {renderPanel([s], W, i === data.series.length - 1, s.key)}
+                    </div>
+                  ))}
+                </div>
+              );
+            }}
+          </MeasuredBox>
+
+          <div className={`mt-3 rounded-xl border p-2.5 text-xs ${theme.border} ${theme.surfaceAlt}`}>
+            <div className="mb-1 font-bold">
+              {short(data.labels[idx])} {idx > ti ? "• projected" : idx === ti ? "• today" : ""}{" "}
+              <span className={`font-normal ${theme.textMuted}`}>(touch the graph to move)</span>
+            </div>
+            <div className="grid grid-cols-1 gap-y-0.5 sm:grid-cols-2 sm:gap-x-4">
+              {data.series.map((s) => (
+                <div key={s.key} className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
+                    {s.label.replace(" (projected AIR)", "")}
+                  </span>
+                  <span className="font-bold">{s.fmt(s.vals[idx])}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className={`mt-2 text-[10px] ${theme.textMuted}`}>
+            Solid line = what you have done. Dotted = projection to the exam date if you keep your last-14-day pace. Rank is on a log scale
+            (each 10× better is the same distance), higher on the chart = better rank.
+          </p>
+        </div>
+      );
+    }
+
+    function RadioRankApp() {
+      const initialCache = useMemo(() => {
+        try {
+          return JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || "null") || {};
+        } catch (e) {
+          return {};
+        }
+      }, []);
+
+      const [fbReady, setFbReady] = useState(Boolean(window.FB));
+      const [user, setUser] = useState(null);
+      const [authInstance, setAuthInstance] = useState(null);
+      const [dbInstance, setDbInstance] = useState(null);
+      const [syncStatus, setSyncStatus] = useState("local");
+      const [authError, setAuthError] = useState("");
+      const [customConfigText, setCustomConfigText] = useState(() => initialCache.customConfigText || "");
+
+      const [activeTab, setActiveTab] = useState("dashboard");
+      const [googleModalOpen, setGoogleModalOpen] = useState(false);
+      const [installModalOpen, setInstallModalOpen] = useState(false);
+      const [toast, setToast] = useState(null);
+
+      // Last-write-wins sync stamp (persisted) + edit/delete UI state
+      const stampRef = useRef(initialCache.syncStamp || "");
+      const latestRef = useRef(null);
+      const [editDate, setEditDate] = useState(null);
+      const [editForm, setEditForm] = useState({});
+      const [confirmDelete, setConfirmDelete] = useState(null);
+      const [editingGtId, setEditingGtId] = useState(null);
+
+      const [settings, setSettings] = useState(() => ({
+        ...DEFAULT_SETTINGS,
+        ...(initialCache.settings || {})
+      }));
+      const [dailyLogs, setDailyLogs] = useState(() => initialCache.dailyLogs || {});
+      const [grandTests, setGrandTests] = useState(() => initialCache.grandTests || []);
+
+      // Quick Logger State
+      const [selectedDate, setSelectedDate] = useState(getTodayStr());
+      const [questionInput, setQuestionInput] = useState("");
+      const [sourceTag, setSourceTag] = useState("Marrow QBank");
+      const [noteInput, setNoteInput] = useState("");
+
+      // Grand Test State
+      const [gtNumber, setGtNumber] = useState(1);
+      const [gtSource, setGtSource] = useState("Marrow GT");
+      const [gtDate, setGtDate] = useState(getTodayStr());
+      const [gtCorrects, setGtCorrects] = useState("");
+      const [gtRank, setGtRank] = useState("");
+      const [gtPercentile, setGtPercentile] = useState("");
+
+      // Custom Pomodoro State
+      // A running timer is stored as an END TIME, so it stays correct when the screen locks, the tab
+      // is reloaded, or another device joins in.
+      const savedTimerRef = useRef(undefined);
+      if (savedTimerRef.current === undefined) {
+        let t = null;
+        try {
+          t = JSON.parse(localStorage.getItem("radiorank_timer_v1") || "null");
+        } catch (e) {}
+        savedTimerRef.current =
+          t && t.mode && (!t.running || Number(t.endAt) > Date.now() - 10 * 60 * 1000) ? t : null;
+      }
+      const savedTimer = savedTimerRef.current;
+      const endAtRef = useRef(savedTimer && savedTimer.running ? Number(savedTimer.endAt) : 0);
+      const [pomoMode, setPomoMode] = useState(savedTimer ? savedTimer.mode : "focus");
+      const [focusMins, setFocusMins] = useState(settings.pomoFocusMins || 50);
+      const [shortMins, setShortMins] = useState(settings.pomoShortBreakMins || 10);
+      const [longMins, setLongMins] = useState(settings.pomoLongBreakMins || 25);
+      const [secondsLeft, setSecondsLeft] = useState(() => {
+        if (savedTimer) {
+          if (savedTimer.running) return Math.max(0, Math.ceil((Number(savedTimer.endAt) - Date.now()) / 1000));
+          if (Number(savedTimer.remaining) > 0) return Math.round(Number(savedTimer.remaining));
+        }
+        return (settings.pomoFocusMins || 50) * 60;
+      });
+      const [isRunning, setIsRunning] = useState(!!(savedTimer && savedTimer.running));
+      const [showCustomPomo, setShowCustomPomo] = useState(false);
+      const [pomoFullscreen, setPomoFullscreen] = useState(false);
+      const wakeLockRef = useRef(null);
+      const [uiRotation, setUiRotation] = useState(0); // degrees, clockwise, always a multiple of 90
+      const [autoRotate, setAutoRotate] = useState(() => {
+        try {
+          return localStorage.getItem("radiorank_autorotate") !== "off";
+        } catch (e) {
+          return true;
+        }
+      });
+      const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
+      const [motionPerm, setMotionPerm] = useState(() =>
+        typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function"
+          ? "unknown"
+          : "granted"
+      );
+      const completedPomosToday = Number(dailyLogs[getTodayStr()]?.pomodoros) || 0; // saved in the daily log, so it syncs & survives reloads
+
+      const theme = THEMES[settings.theme] || THEMES.radiologyDark;
+      latestRef.current = { settings, dailyLogs, grandTests };
+      const showToast = (msg, type = "info") => {
+        setToast({ msg, type });
+        setTimeout(() => setToast(null), 3600);
+      };
+
+      useEffect(() => {
+        if (window.FB) {
+          setFbReady(true);
+          return;
+        }
+        const onReady = () => setFbReady(true);
+        window.addEventListener("fb-ready", onReady);
+        return () => window.removeEventListener("fb-ready", onReady);
+      }, []);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(
+            LOCAL_CACHE_KEY,
+            JSON.stringify({ settings, dailyLogs, grandTests, customConfigText, syncStamp: stampRef.current })
+          );
+        } catch (e) {}
+      }, [settings, dailyLogs, grandTests, customConfigText]);
+
+      const activeFirebaseConfig = useMemo(() => {
+        if (typeof MY_FIREBASE_CONFIG !== "undefined" && MY_FIREBASE_CONFIG && MY_FIREBASE_CONFIG.apiKey) {
+          return { config: MY_FIREBASE_CONFIG, isUserOwned: true };
+        }
+        const parsedCustom = parseFirebaseSnippet(customConfigText);
+        if (parsedCustom && parsedCustom.apiKey) {
+          return { config: parsedCustom, isUserOwned: true };
+        }
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+          try {
+            const sandboxCfg =
+              typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+            if (sandboxCfg && sandboxCfg.apiKey) {
+              return { config: sandboxCfg, isUserOwned: false };
+            }
+          } catch (e) {}
+        }
+        return null;
+      }, [customConfigText]);
+
+      // Initialize Firebase Auth & Firestore
+      useEffect(() => {
+        if (!fbReady || !window.FB || !activeFirebaseConfig) return;
+        try {
+          const appName = activeFirebaseConfig.isUserOwned
+            ? "radiorank-user-" + activeFirebaseConfig.config.projectId
+            : "radiorank-preview";
+          const existing = window.FB.getApps().find((a) => a.name === appName);
+          const fbApp = existing || window.FB.initializeApp(activeFirebaseConfig.config, appName);
+          const auth = window.FB.getAuth(fbApp);
+          const db = window.FB.getFirestore(fbApp);
+          setAuthInstance(auth);
+          setDbInstance(db);
+
+          window.FB.getRedirectResult(auth).catch(() => {});
+
+          if (!activeFirebaseConfig.isUserOwned) {
+            if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+              window.FB.signInWithCustomToken(auth, __initial_auth_token).catch(() => {});
+            } else if (!auth.currentUser) {
+              window.FB.signInAnonymously(auth).catch(() => {});
+            }
+          }
+
+          const unsub = window.FB.onAuthStateChanged(auth, (currentUser) => {
+            setUser(currentUser);
+            if (currentUser && !currentUser.isAnonymous) {
+              setSyncStatus("synced");
+            } else {
+              setSyncStatus("local");
+            }
+          });
+          return () => unsub();
+        } catch (err) {
+          console.error("Firebase init error:", err);
+          setAuthError(err.message || "Could not initialize Firebase.");
+        }
+      }, [fbReady, activeFirebaseConfig]);
+
+      // Real-Time Firestore Sync Listener
+      useEffect(() => {
+        if (!dbInstance || !user || !window.FB || !activeFirebaseConfig) return;
+        const sandboxAppId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+        const stateRef = activeFirebaseConfig.isUserOwned
+          ? window.FB.doc(dbInstance, "users", user.uid, "radiorank", "state")
+          : window.FB.doc(dbInstance, "artifacts", sandboxAppId, "users", user.uid, "radiorank", "state");
+
+        setSyncStatus("syncing");
+        const unsub = window.FB.onSnapshot(
+          stateRef,
+          (snap) => {
+            // Ignore the local echo of our own pending writes
+            if (snap.metadata && snap.metadata.hasPendingWrites) return;
+            const latest = latestRef.current;
+            const localStamp = stampRef.current || "";
+            const hasLocal =
+              Object.keys(latest.dailyLogs).length > 0 || latest.grandTests.length > 0;
+
+            if (snap.exists()) {
+              const cloud = snap.data();
+              const cloudStamp = cloud.updatedAt || "";
+              const cloudLogs = cloud.dailyLogs || {};
+              const cloudGts = Array.isArray(cloud.grandTests) ? cloud.grandTests : [];
+
+              if (cloudStamp > localStamp) {
+                if (!localStamp && hasLocal) {
+                  // First time this device meets this cloud copy: keep both sides once.
+                  const mergedLogs = { ...cloudLogs, ...latest.dailyLogs };
+                  Object.keys(cloudLogs).forEach((k) => {
+                    if (latest.dailyLogs[k]) {
+                      mergedLogs[k] = {
+                        ...latest.dailyLogs[k],
+                        questions: Math.max(Number(latest.dailyLogs[k].questions) || 0, Number(cloudLogs[k].questions) || 0),
+                        focusMinutes: Math.max(Number(latest.dailyLogs[k].focusMinutes) || 0, Number(cloudLogs[k].focusMinutes) || 0),
+                        pomodoros: Math.max(Number(latest.dailyLogs[k].pomodoros) || 0, Number(cloudLogs[k].pomodoros) || 0)
+                      };
+                    }
+                  });
+                  const gtMap = new Map();
+                  [...cloudGts, ...latest.grandTests].forEach((g) => gtMap.set(g.id, g));
+                  const mergedGts = Array.from(gtMap.values()).sort((a, b) => Number(b.gtNumber) - Number(a.gtNumber));
+                  const mergedSettings = { ...latest.settings, ...(cloud.settings || {}) };
+                  setSettings(mergedSettings);
+                  setDailyLogs(mergedLogs);
+                  setGrandTests(mergedGts);
+                  pushToCloud(mergedSettings, mergedLogs, mergedGts);
+                } else {
+                  // Cloud is newer: adopt it as-is, so deletions and edits made on another device stick.
+                  stampRef.current = cloudStamp;
+                  setSettings({ ...latest.settings, ...(cloud.settings || {}) });
+                  setDailyLogs(cloudLogs);
+                  setGrandTests(cloudGts);
+                }
+              } else if (localStamp > cloudStamp) {
+                // This device has newer edits (made offline): push them up unchanged.
+                pushToCloud(latest.settings, latest.dailyLogs, latest.grandTests, true);
+              }
+            } else if (hasLocal) {
+              pushToCloud(latest.settings, latest.dailyLogs, latest.grandTests);
+            }
+            setSyncStatus(user.isAnonymous ? "local" : "synced");
+          },
+          (err) => {
+            if (err && err.code === "permission-denied") {
+              setSyncStatus("local");
+            } else {
+              setSyncStatus("error");
+            }
+          }
+        );
+        return () => unsub();
+      }, [dbInstance, user, activeFirebaseConfig]);
+
+      const pushToCloud = async (nextSettings, nextLogs, nextGts, keepStamp = false) => {
+        // Stamp first, so offline / signed-out edits still count as "newest"
+        const stamp = keepStamp && stampRef.current ? stampRef.current : new Date().toISOString();
+        stampRef.current = stamp;
+        if (!dbInstance || !user || !window.FB || !activeFirebaseConfig) return;
+        const sandboxAppId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+        const stateRef = activeFirebaseConfig.isUserOwned
+          ? window.FB.doc(dbInstance, "users", user.uid, "radiorank", "state")
+          : window.FB.doc(dbInstance, "artifacts", sandboxAppId, "users", user.uid, "radiorank", "state");
+
+        setSyncStatus("syncing");
+        try {
+          // No { merge: true }: the cloud copy becomes exactly what is on screen,
+          // so deleted days and lowered counts are really deleted/lowered.
+          await window.FB.setDoc(stateRef, {
+            settings: nextSettings,
+            dailyLogs: nextLogs,
+            grandTests: nextGts,
+            updatedAt: stamp
+          });
+          setSyncStatus(user.isAnonymous ? "local" : "synced");
+        } catch (err) {
+          if (err && err.code === "permission-denied") {
+            setSyncStatus("local");
+          } else {
+            setSyncStatus("error");
+          }
+        }
+      };
+
+      const handleGoogleSignIn = async () => {
+        setAuthError("");
+        if (!activeFirebaseConfig || !activeFirebaseConfig.isUserOwned) {
+          setAuthError("First paste your Firebase config below and tap Save Config (or paste it inside index.html).");
+          return;
+        }
+        if (!authInstance || !window.FB) {
+          setAuthError("Firebase is still loading. Try again in 2 seconds.");
+          return;
+        }
+        try {
+          const provider = new window.FB.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: "select_account" });
+          const cred = await window.FB.signInWithPopup(authInstance, provider);
+          if (cred && cred.user) {
+            setGoogleModalOpen(false);
+            showToast("Signed in with Google ID (" + cred.user.email + ")!", "success");
+          }
+        } catch (err) {
+          if (
+            err &&
+            (err.code === "auth/popup-blocked" ||
+              err.code === "auth/operation-not-supported-in-this-environment")
+          ) {
+            const provider = new window.FB.GoogleAuthProvider();
+            window.FB.signInWithRedirect(authInstance, provider);
+          } else {
+            setAuthError(err.message || "Google Sign-In failed. Check Authorized Domains in Firebase.");
+          }
+        }
+      };
+
+      const handleGoogleSignOut = async () => {
+        if (!authInstance || !window.FB) return;
+        await window.FB.signOut(authInstance);
+        setUser(null);
+        setSyncStatus("local");
+        showToast("Signed out of Google ID.", "info");
+      };
+
+      // =======================================================================
+      // DOWNLOADABLE FILES GENERATOR: index.html AND sw.js
+      // =======================================================================
+      const handleDownloadIndexHtml = async () => {
+        try {
+          // Re-fetch the real source file; serialising the live DOM bakes Babel output into the file.
+          const res = await fetch(location.href.split("#")[0], { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          let htmlDoc = await res.text();
+          const parsedCfg = activeFirebaseConfig && activeFirebaseConfig.isUserOwned
+            ? JSON.stringify(activeFirebaseConfig.config, null, 2)
+            : "null";
+          const block = "// ==CONFIG_START==\n    const MY_FIREBASE_CONFIG = " + parsedCfg + ";\n    // ==CONFIG_END==";
+          const re = /\/\/ ==CONFIG_START==[\s\S]*?\/\/ ==CONFIG_END==/;
+          if (!re.test(htmlDoc)) throw new Error("config markers not found");
+          htmlDoc = htmlDoc.replace(re, () => block);
+          const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "index.html";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("Downloaded index.html to your Downloads folder!", "success");
+        } catch (err) {
+          showToast("Could not rebuild index.html here (" + err.message + "). Use the hosted copy.", "error");
+        }
+      };
+
+      const handleDownloadSwJs = () => {
+        const swCode = `const CACHE_NAME = 'radiorank-999-v1';
+const ASSETS = ['./', './index.html'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});
+`;
+        const blob = new Blob([swCode], { type: "application/javascript;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "sw.js";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Downloaded sw.js to your Downloads folder!", "success");
+      };
+
+      // =======================================================================
+      // POMODORO TIMER ENGINE
+      // =======================================================================
+      const getModeMins = (m) => (m === "focus" ? focusMins : m === "shortBreak" ? shortMins : longMins);
+
+      // ---- timer state shared between devices (its own small cloud document) ----
+      const deviceId = useRef(null);
+      if (!deviceId.current) {
+        try {
+          deviceId.current = localStorage.getItem("radiorank_device") || "";
+        } catch (e) {}
+        if (!deviceId.current) {
+          deviceId.current = Math.random().toString(36).slice(2, 10);
+          try {
+            localStorage.setItem("radiorank_device", deviceId.current);
+          } catch (e) {}
+        }
+      }
+      const timerAtRef = useRef(savedTimer ? Number(savedTimer.at) || 0 : 0);
+      const starterRef = useRef(savedTimer ? savedTimer.by || "" : "");
+      const finishedRef = useRef(0);
+      const fnRef = useRef({});
+      const pomoRef = useRef({});
+      pomoRef.current = { pomoMode, focusMins, shortMins, longMins, isRunning, secondsLeft };
+
+      const cloudDoc = (name) => {
+        if (!dbInstance || !user || !window.FB || !activeFirebaseConfig) return null;
+        const sandboxAppId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+        return activeFirebaseConfig.isUserOwned
+          ? window.FB.doc(dbInstance, "users", user.uid, "radiorank", name)
+          : window.FB.doc(dbInstance, "artifacts", sandboxAppId, "users", user.uid, "radiorank", name);
+      };
+
+      const saveTimerLocal = (st, at, by) => {
+        try {
+          localStorage.setItem(
+            "radiorank_timer_v1",
+            JSON.stringify({
+              mode: st.mode,
+              running: !!st.running,
+              endAt: st.running ? st.endAt : 0,
+              remaining: st.running ? 0 : st.remaining,
+              at,
+              by
+            })
+          );
+        } catch (e) {}
+      };
+
+      const pushTimer = async (st, at, by) => {
+        const ref = cloudDoc("timer");
+        if (!ref) return;
+        try {
+          await window.FB.setDoc(ref, {
+            mode: st.mode,
+            running: !!st.running,
+            endAt: st.running ? st.endAt : 0,
+            remaining: st.running ? 0 : Math.round(st.remaining || 0),
+            at,
+            by
+          });
+        } catch (e) {}
+      };
+
+      // Put the timer into a state. broadcast=true: the user did it here, tell the other devices.
+      const applyTimerState = (st, broadcast = true) => {
+        const at = broadcast ? Date.now() : Number(st.at) || Date.now();
+        const by = broadcast ? deviceId.current : st.by || "";
+        timerAtRef.current = at;
+        starterRef.current = by;
+        setPomoMode(st.mode);
+        if (st.running && st.endAt > 0) {
+          endAtRef.current = st.endAt;
+          setIsRunning(true);
+          setSecondsLeft(Math.max(0, Math.ceil((st.endAt - Date.now()) / 1000)));
+        } else {
+          endAtRef.current = 0;
+          setIsRunning(false);
+          setSecondsLeft(Math.max(0, Math.round(st.remaining || 0)));
+        }
+        saveTimerLocal(st, at, by);
+        if (broadcast) pushTimer(st, at, by);
+      };
+
+      const startPauseTimer = () => {
+        if (isRunning) {
+          const rem = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
+          applyTimerState({ mode: pomoMode, running: false, remaining: rem });
+        } else {
+          const rem = secondsLeft > 0 ? secondsLeft : getModeMins(pomoMode) * 60;
+          applyTimerState({ mode: pomoMode, running: true, endAt: Date.now() + rem * 1000 });
+        }
+      };
+      const resetTimer = () =>
+        applyTimerState({ mode: pomoMode, running: false, remaining: getModeMins(pomoMode) * 60 });
+      const switchPomoMode = (m) => applyTimerState({ mode: m, running: false, remaining: getModeMins(m) * 60 });
+
+      // A finished block is logged exactly once, even if two devices notice it at the same moment:
+      // the block's end time is stored with the day's log and used as its unique id.
+      const completeBlock = (E) => {
+        if (endAtRef.current !== E) return; // another device (or a reset) already moved on
+        const p = pomoRef.current;
+        const latest = latestRef.current;
+        if (p.pomoMode === "focus") {
+          const day = dateStrFromMs(E);
+          const ex = latest.dailyLogs[day] || {
+            questions: 0,
+            marrow: 0,
+            dbmci: 0,
+            bhatia: 0,
+            custom: 0,
+            focusMinutes: 0,
+            note: ""
+          };
+          let count = Number(ex.pomodoros) || 0;
+          if (ex.lastBlockEnd !== E) {
+            count += 1;
+            const nextLogs = {
+              ...latest.dailyLogs,
+              [day]: {
+                ...ex,
+                focusMinutes: (Number(ex.focusMinutes) || 0) + p.focusMins,
+                pomodoros: count,
+                lastBlockEnd: E
+              }
+            };
+            setDailyLogs(nextLogs);
+            pushToCloud(latest.settings, nextLogs, latest.grandTests);
+          }
+          const nextMode = count % 4 === 0 ? "longBreak" : "shortBreak";
+          showToast(`Focus done! +${p.focusMins}m logged • 🍅 #${count} today`, "success");
+          applyTimerState({
+            mode: nextMode,
+            running: false,
+            remaining: (nextMode === "longBreak" ? p.longMins : p.shortMins) * 60
+          });
+        } else {
+          showToast("Break finished! Ready for next Radiodiagnosis block.", "info");
+          applyTimerState({ mode: "focus", running: false, remaining: p.focusMins * 60 });
+        }
+      };
+
+      const pushCurrentTimer = () => {
+        const p = pomoRef.current;
+        pushTimer(
+          p.isRunning
+            ? { mode: p.pomoMode, running: true, endAt: endAtRef.current }
+            : { mode: p.pomoMode, running: false, remaining: p.secondsLeft },
+          timerAtRef.current,
+          starterRef.current || deviceId.current
+        );
+      };
+      fnRef.current = { completeBlock, applyTimerState, pushCurrentTimer };
+
+      // The clock: recomputed from the end time, so it never drifts or stalls
+      useEffect(() => {
+        if (!isRunning) return;
+        const tick = () => {
+          const E = endAtRef.current;
+          if (!E) return;
+          const now = Date.now();
+          const rem = Math.max(0, Math.ceil((E - now) / 1000));
+          setSecondsLeft(rem);
+          if (rem > 0 || finishedRef.current === E) return;
+          finishedRef.current = E;
+          const f = fnRef.current;
+          const p = pomoRef.current;
+          if (now - E > 10 * 60 * 1000) {
+            // ended long ago while nothing was open: do not credit it
+            f.applyTimerState({
+              mode: p.pomoMode,
+              running: false,
+              remaining: (p.pomoMode === "focus" ? p.focusMins : p.pomoMode === "shortBreak" ? p.shortMins : p.longMins) * 60
+            });
+            return;
+          }
+          playChime();
+          // the device that started the block logs it; the others wait a few seconds as a back-up
+          const delay = starterRef.current === deviceId.current ? 0 : 4000;
+          setTimeout(() => fnRef.current.completeBlock(E), delay);
+        };
+        tick();
+        const id = setInterval(tick, 250);
+        document.addEventListener("visibilitychange", tick);
+        return () => {
+          clearInterval(id);
+          document.removeEventListener("visibilitychange", tick);
+        };
+      }, [isRunning]);
+
+      // Live timer sync: any start / pause / reset / mode change on one device appears on the others
+      useEffect(() => {
+        const ref = cloudDoc("timer");
+        if (!ref) return;
+        const unsub = window.FB.onSnapshot(
+          ref,
+          (snap) => {
+            if (snap.metadata && snap.metadata.hasPendingWrites) return;
+            const mine = timerAtRef.current;
+            if (!snap.exists()) {
+              if (mine > 0) fnRef.current.pushCurrentTimer();
+              return;
+            }
+            const d = snap.data();
+            const at = Number(d.at) || 0;
+            if (at < mine) {
+              fnRef.current.pushCurrentTimer(); // this device has the newer state
+              return;
+            }
+            if (!at || at === mine) return;
+            fnRef.current.applyTimerState(
+              {
+                mode: d.mode,
+                running: !!d.running,
+                endAt: Number(d.endAt) || 0,
+                remaining: Number(d.remaining) || 0,
+                at,
+                by: d.by
+              },
+              false
+            );
+          },
+          () => {}
+        );
+        return () => unsub();
+      }, [dbInstance, user, activeFirebaseConfig]);
+
+      // =======================================================================
+      // QUESTION TRACKER STATE (saved on this device, synced live through its own cloud document)
+      // =======================================================================
+      const trackerInit = useRef(null);
+      if (!trackerInit.current) {
+        let t = null;
+        try {
+          t = JSON.parse(localStorage.getItem("radiorank_qtracker_v1") || "null");
+        } catch (e) {}
+        if (!t) {
+          // pick up marks from the old stand-alone tracker page, if it ran on this same site
+          try {
+            const old = JSON.parse(localStorage.getItem("tracker") || "null");
+            if (Array.isArray(old) && old.length >= 10 && old.length <= 210 && old.every((v) => v === 0 || v === 1 || v === 2)) {
+              const q = {};
+              old.forEach((v, i) => {
+                if (v) q[i] = v;
+              });
+              t = { total: old.length, q };
+            }
+          } catch (e) {}
+        }
+        trackerInit.current = t || { total: 200, q: {} };
+      }
+      const [trackerTotal, setTrackerTotal] = useState(trackerInit.current.total || 200);
+      const [trackerStates, setTrackerStates] = useState(trackerInit.current.q || {});
+      const [trackerPage, setTrackerPage] = useState(0);
+      const [trackerFilter, setTrackerFilter] = useState("all");
+      const [trackerOpen, setTrackerOpen] = useState(false);
+      const [pomoSettingsOpen, setPomoSettingsOpen] = useState(false);
+      const trackerRef = useRef({});
+      trackerRef.current = { total: trackerTotal, q: trackerStates };
+
+      useEffect(() => {
+        try {
+          localStorage.setItem("radiorank_qtracker_v1", JSON.stringify({ total: trackerTotal, q: trackerStates }));
+        } catch (e) {}
+      }, [trackerTotal, trackerStates]);
+
+      const pushTracker = async (patch, replace) => {
+        const ref = cloudDoc("qtracker");
+        if (!ref) return;
+        try {
+          // merge: only the squares that changed are written, so two devices never overwrite each other
+          if (replace) await window.FB.setDoc(ref, { ...patch, at: Date.now() });
+          else await window.FB.setDoc(ref, { ...patch, at: Date.now() }, { merge: true });
+        } catch (e) {}
+      };
+      const cycleQuestion = (i) => {
+        const cur = Number(trackerRef.current.q[i]) || 0;
+        const next = Q_NEXT[cur];
+        setTrackerStates((prev) => ({ ...prev, [i]: next }));
+        pushTracker({ q: { [i]: next } });
+      };
+      const changeTrackerTotal = (n) => {
+        setTrackerTotal(n);
+        setTrackerPage(0);
+        pushTracker({ total: n });
+      };
+      const resetTracker = () => {
+        if (!window.confirm("Reset all " + trackerTotal + " questions to not attempted?")) return;
+        setTrackerStates({});
+        setTrackerPage(0);
+        pushTracker({ total: trackerTotal, q: {} }, true);
+      };
+
+      useEffect(() => {
+        const ref = cloudDoc("qtracker");
+        if (!ref) return;
+        let first = true;
+        const unsub = window.FB.onSnapshot(
+          ref,
+          (snap) => {
+            if (snap.metadata && snap.metadata.hasPendingWrites) return;
+            const local = trackerRef.current;
+            if (!snap.exists()) {
+              if (Object.keys(local.q).length || local.total !== 200) pushTracker({ total: local.total, q: local.q }, true);
+              first = false;
+              return;
+            }
+            const d = snap.data();
+            const cloudQ = d.q && typeof d.q === "object" ? d.q : {};
+            let q = { ...cloudQ };
+            if (first) {
+              // first contact: keep marks that exist only on this device
+              const extra = {};
+              Object.keys(local.q).forEach((k) => {
+                if (!(k in cloudQ) && Number(local.q[k])) extra[k] = local.q[k];
+              });
+              if (Object.keys(extra).length) {
+                q = { ...q, ...extra };
+                pushTracker({ q: extra });
+              }
+            }
+            first = false;
+            setTrackerStates(q);
+            const t = Number(d.total);
+            if (t >= 10 && t <= 210) setTrackerTotal(t);
+          },
+          () => {}
+        );
+        return () => unsub();
+      }, [dbInstance, user, activeFirebaseConfig]);
+
+      const enterPomoFullscreen = () => {
+        setPomoFullscreen(true);
+        try {
+          // iPhones ask once for permission to read the motion sensors (must happen on a tap)
+          if (
+            typeof DeviceMotionEvent !== "undefined" &&
+            typeof DeviceMotionEvent.requestPermission === "function" &&
+            motionPerm !== "granted"
+          ) {
+            DeviceMotionEvent.requestPermission()
+              .then((r) => setMotionPerm(r === "granted" ? "granted" : "denied"))
+              .catch(() => setMotionPerm("denied"));
+          }
+        } catch (e) {}
+        try {
+          const el = document.documentElement;
+          if (!document.fullscreenElement && el.requestFullscreen) {
+            el.requestFullscreen().catch(() => {});
+          }
+        } catch (e) {}
+      };
+
+      const exitPomoFullscreen = () => {
+        setPomoFullscreen(false);
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        } catch (e) {}
+      };
+
+      const saveAutoRotate = (on) => {
+        try {
+          localStorage.setItem("radiorank_autorotate", on ? "on" : "off");
+        } catch (e) {}
+      };
+      const toggleAutoRotate = () => {
+        const next = !autoRotate;
+        setAutoRotate(next);
+        saveAutoRotate(next);
+      };
+      const rotateManual = () => {
+        setAutoRotate(false);
+        saveAutoRotate(false);
+        setUiRotation((r) => r + 90);
+      };
+
+      // Closing browser fullscreen (Esc / back gesture) also closes the overlay
+      useEffect(() => {
+        const onFsChange = () => {
+          if (!document.fullscreenElement) setPomoFullscreen(false);
+        };
+        document.addEventListener("fullscreenchange", onFsChange);
+        return () => document.removeEventListener("fullscreenchange", onFsChange);
+      }, []);
+
+      // Keep the screen awake while the fullscreen timer is open
+      useEffect(() => {
+        if (!pomoFullscreen || !navigator.wakeLock) return;
+        let cancelled = false;
+        const acquire = async () => {
+          try {
+            const lock = await navigator.wakeLock.request("screen");
+            if (cancelled) lock.release().catch(() => {});
+            else wakeLockRef.current = lock;
+          } catch (e) {}
+        };
+        const onVisible = () => {
+          if (document.visibilityState === "visible" && !cancelled) acquire();
+        };
+        acquire();
+        document.addEventListener("visibilitychange", onVisible);
+        return () => {
+          cancelled = true;
+          document.removeEventListener("visibilitychange", onVisible);
+          try {
+            if (wakeLockRef.current) wakeLockRef.current.release().catch(() => {});
+          } catch (e) {}
+          wakeLockRef.current = null;
+        };
+      }, [pomoFullscreen]);
+
+      // Track the real viewport size while the fullscreen timer is open
+      useEffect(() => {
+        if (!pomoFullscreen) {
+          setUiRotation(0);
+          return;
+        }
+        const update = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+        update();
+        window.addEventListener("resize", update);
+        window.addEventListener("orientationchange", update);
+        document.addEventListener("fullscreenchange", update);
+        return () => {
+          window.removeEventListener("resize", update);
+          window.removeEventListener("orientationchange", update);
+          document.removeEventListener("fullscreenchange", update);
+        };
+      }, [pomoFullscreen]);
+
+      // Turn the fullscreen timer so it is always upright, whichever way the phone is held
+      useEffect(() => {
+        if (!pomoFullscreen || !autoRotate) return;
+        const apply = (t) => setUiRotation((r) => r + ((((t - r) % 360) + 540) % 360) - 180);
+        const track = makeRotationTracker(apply);
+        let stopped = false;
+        let sensor = null;
+        let motionHandler = null;
+        const isIOS =
+          /iP(hone|ad|od)/.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const startMotion = () => {
+          if (stopped || motionHandler || motionPerm !== "granted" || typeof DeviceMotionEvent === "undefined") return;
+          motionHandler = (e) => {
+            const a = e.accelerationIncludingGravity;
+            if (!a || a.x == null || a.y == null) return;
+            const raw =
+              screen.orientation && typeof screen.orientation.angle === "number"
+                ? screen.orientation.angle
+                : window.orientation || 0;
+            if ((((raw % 360) + 360) % 360) !== 0) return; // the OS already turns the page itself
+            track(isIOS ? -a.x : a.x, isIOS ? -a.y : a.y);
+          };
+          window.addEventListener("devicemotion", motionHandler);
+        };
+        try {
+          if (typeof window.Accelerometer === "function") {
+            sensor = new window.Accelerometer({ frequency: 12, referenceFrame: "screen" });
+            sensor.addEventListener("reading", () => track(sensor.x, sensor.y));
+            sensor.addEventListener("error", () => startMotion());
+            sensor.start();
+          } else {
+            startMotion();
+          }
+        } catch (e) {
+          startMotion();
+        }
+        return () => {
+          stopped = true;
+          try {
+            if (sensor) sensor.stop();
+          } catch (e) {}
+          if (motionHandler) window.removeEventListener("devicemotion", motionHandler);
+        };
+      }, [pomoFullscreen, autoRotate, motionPerm]);
+
+      const updatePomoDurations = (nf, ns, nl) => {
+        const f = Math.max(1, Math.min(180, Number(nf) || 25));
+        const s = Math.max(1, Math.min(60, Number(ns) || 5));
+        const l = Math.max(1, Math.min(90, Number(nl) || 15));
+        setFocusMins(f);
+        setShortMins(s);
+        setLongMins(l);
+        applyTimerState({
+          mode: pomoMode,
+          running: false,
+          remaining: (pomoMode === "focus" ? f : pomoMode === "shortBreak" ? s : l) * 60
+        });
+        const nextSettings = {
+          ...settings,
+          pomoFocusMins: f,
+          pomoShortBreakMins: s,
+          pomoLongBreakMins: l
+        };
+        setSettings(nextSettings);
+        pushToCloud(nextSettings, dailyLogs, grandTests);
+      };
+
+      const logPartialFocus = () => {
+        const elapsed = Math.floor((getModeMins(pomoMode) * 60 - secondsLeft) / 60);
+        if (pomoMode !== "focus" || elapsed < 1) {
+          showToast("Run focus timer for at least 1 minute first.", "info");
+          return;
+        }
+        const today = getTodayStr();
+        const ex = dailyLogs[today] || {
+          questions: 0,
+          marrow: 0,
+          dbmci: 0,
+          bhatia: 0,
+          custom: 0,
+          focusMinutes: 0,
+          note: ""
+        };
+        const nextLogs = {
+          ...dailyLogs,
+          [today]: { ...ex, focusMinutes: (Number(ex.focusMinutes) || 0) + elapsed }
+        };
+        setDailyLogs(nextLogs);
+        pushToCloud(settings, nextLogs, grandTests);
+        applyTimerState({ mode: "focus", running: false, remaining: focusMins * 60 });
+        showToast(`Saved +${elapsed} focus minutes!`, "success");
+      };
+
+      // =======================================================================
+      // ANALYTICS, FORGETTING CURVE & AIR PREDICTOR
+      // =======================================================================
+      const analytics = useMemo(() => {
+        const todayStr = getTodayStr();
+        const dates = Object.keys(dailyLogs).sort();
+        const start = dates.length > 0 && dates[0] < todayStr ? dates[0] : todayStr;
+
+        let rawTotal = 0,
+          marrowTotal = 0,
+          dbmciTotal = 0,
+          bhatiaTotal = 0,
+          customTotal = 0,
+          focusTotal = 0;
+
+        dates.forEach((d) => {
+          const e = dailyLogs[d] || {};
+          rawTotal += Number(e.questions) || 0;
+          marrowTotal += Number(e.marrow) || 0;
+          dbmciTotal += Number(e.dbmci) || 0;
+          bhatiaTotal += Number(e.bhatia) || 0;
+          customTotal += Number(e.custom) || 0;
+          focusTotal += Number(e.focusMinutes) || 0;
+        });
+
+        const elapsedDays = Math.max(1, daysBetween(start, todayStr) + 1);
+        const campaignDays = Math.max(1, daysBetween(start, settings.examDate));
+        const idealSlope = settings.targetQuestions / campaignDays;
+        let retained = 0;
+        let forgottenTotal = 0;
+        const trajectory = [];
+
+        for (let i = 0; i < elapsedDays; i++) {
+          const dt = new Date(start + "T00:00:00");
+          dt.setDate(dt.getDate() + i);
+          const ds = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+          const solved = Number(dailyLogs[ds]?.questions) || 0;
+          retained += solved;
+          if (retained > 0) {
+            const rate =
+              solved > 0 ? Number(settings.forgettingRate) : Math.round(Number(settings.forgettingRate) * 1.5);
+            const lost = Math.min(retained, rate);
+            retained -= lost;
+            forgottenTotal += lost;
+          }
+          trajectory.push({
+            date: ds,
+            effective: Math.round(retained),
+            ideal: Math.min(settings.targetQuestions, Math.round((i + 1) * idealSlope))
+          });
+        }
+
+        let streak = 0;
+        const chk = new Date(todayStr + "T00:00:00");
+        if (!(Number(dailyLogs[todayStr]?.questions) > 0)) chk.setDate(chk.getDate() - 1);
+        while (true) {
+          const ds = new Date(chk.getTime() - chk.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+          if ((Number(dailyLogs[ds]?.questions) || 0) > 0) {
+            streak += 1;
+            chk.setDate(chk.getDate() - 1);
+          } else {
+            break;
+          }
+        }
+
+        const yest = new Date(todayStr + "T00:00:00");
+        yest.setDate(yest.getDate() - 1);
+        const yestStr = new Date(yest.getTime() - yest.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+        const yesterdayMissed =
+          dates.length > 0 && yestStr >= start && !(Number(dailyLogs[yestStr]?.questions) > 0);
+
+        const daysRemaining = Math.max(1, daysBetween(todayStr, settings.examDate));
+        const remainingQuestions = Math.max(0, settings.targetQuestions - retained);
+        const dynamicDailyTarget = Math.ceil(
+          remainingQuestions / daysRemaining + Number(settings.forgettingRate)
+        );
+        const dailyTarget =
+          settings.manualDailyGoal && Number(settings.manualDailyGoal) > 0
+            ? Number(settings.manualDailyGoal)
+            : dynamicDailyTarget;
+
+        const completionPct = Math.min(
+          100,
+          Number(((retained / Math.max(1, settings.targetQuestions)) * 100).toFixed(1))
+        );
+
+        const win = Math.min(14, elapsedDays);
+        let winSum = 0;
+        for (let i = 0; i < win; i++) {
+          const dt = new Date(todayStr + "T00:00:00");
+          dt.setDate(dt.getDate() - i);
+          const ds = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+          winSum += Number(dailyLogs[ds]?.questions) || 0;
+        }
+        const recentDailyAvg = Math.round(winSum / win);
+        const projectedFinal =
+          retained + Math.max(0, recentDailyAvg - Number(settings.forgettingRate)) * daysRemaining;
+
+        const completedGts = grandTests.filter((g) => g.done);
+        let gtStreak = 0;
+        for (const g of grandTests) {
+          if (g.done) gtStreak += 1;
+          else break;
+        }
+        const latestGtRank = completedGts.find((g) => Number(g.rank) > 0) || null;
+        const latestGtPct = completedGts.find((g) => Number(g.percentile) > 0) || null;
+
+        const airParts = {
+          retained,
+          recentAvg: recentDailyAvg,
+          daysRemaining,
+          streak,
+          target: settings.targetQuestions,
+          forgetting: Number(settings.forgettingRate),
+          gtRank: latestGtRank ? Number(latestGtRank.rank) : 0
+        };
+        const airBeforeFocus = projectAirFromParts({ ...airParts, focusTotal: 0 });
+        const projectedAir = projectAirFromParts({ ...airParts, focusTotal });
+        const focusRankBonus = Math.max(0, airBeforeFocus - projectedAir);
+        const projectedPercentile = Math.min(
+          99.99,
+          Math.max(0, Number((((225000 - projectedAir) / 225000) * 100).toFixed(2)))
+        );
+
+        const currentBadge =
+          [...RADIOLOGY_BADGES].reverse().find((b) => streak >= b.days) || RADIOLOGY_BADGES[0];
+        const nextBadge = RADIOLOGY_BADGES.find((b) => b.days > streak) || null;
+
+        return {
+          todayStr,
+          todaySolved: Number(dailyLogs[todayStr]?.questions) || 0,
+          todayFocusMinutes: Number(dailyLogs[todayStr]?.focusMinutes) || 0,
+          rawTotal,
+          retained: Math.round(retained),
+          forgottenTotal,
+          marrowTotal,
+          dbmciTotal,
+          bhatiaTotal,
+          customTotal,
+          focusTotal,
+          focusRankBonus,
+          streak,
+          yesterdayMissed,
+          daysRemaining,
+          remainingQuestions: Math.round(remainingQuestions),
+          dailyTarget,
+          dynamicDailyTarget,
+          completionPct,
+          recentDailyAvg,
+          projectedAir,
+          projectedPercentile,
+          gtStreak,
+          completedGtsCount: completedGts.length,
+          latestGtRank,
+          latestGtPct,
+          currentBadge,
+          nextBadge,
+          trajectory
+        };
+      }, [dailyLogs, settings, grandTests]);
+
+      const handleAddQuestions = (qtyRaw, src = sourceTag) => {
+        const qty = Number(qtyRaw);
+        if (!qty || qty <= 0) {
+          showToast("Enter a valid number of questions.", "error");
+          return;
+        }
+        const ex = dailyLogs[selectedDate] || {
+          questions: 0,
+          marrow: 0,
+          dbmci: 0,
+          bhatia: 0,
+          custom: 0,
+          focusMinutes: 0,
+          note: ""
+        };
+        const updated = {
+          ...ex,
+          questions: (Number(ex.questions) || 0) + qty,
+          marrow: src === "Marrow QBank" ? (Number(ex.marrow) || 0) + qty : Number(ex.marrow) || 0,
+          dbmci: src === "DBMCI T&D" ? (Number(ex.dbmci) || 0) + qty : Number(ex.dbmci) || 0,
+          bhatia: src === "Bhatia Calicut" ? (Number(ex.bhatia) || 0) + qty : Number(ex.bhatia) || 0,
+          custom: src === "Custom Module" ? (Number(ex.custom) || 0) + qty : Number(ex.custom) || 0,
+          note: noteInput.trim() || ex.note || ""
+        };
+        const nextLogs = { ...dailyLogs, [selectedDate]: updated };
+        setDailyLogs(nextLogs);
+        pushToCloud(settings, nextLogs, grandTests);
+        setQuestionInput("");
+        setNoteInput("");
+        showToast(`+${qty} Qs (${src}) logged for ${selectedDate}!`, "success");
+      };
+
+      const formattedClock = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(
+        secondsLeft % 60
+      ).padStart(2, "0")}`;
+
+      const pomoTotalSecs = Math.max(1, getModeMins(pomoMode) * 60);
+      const pomoProgress = Math.min(1, Math.max(0, 1 - secondsLeft / pomoTotalSecs));
+      const pomoModeLabel =
+        pomoMode === "focus" ? "Focus" : pomoMode === "shortBreak" ? "Short Break" : "Long Break";
+
+      // ---- duration editor, tracker and graph data ----
+      const durationEditor = (
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { label: "Focus (min)", value: focusMins, max: 180, idx: 0 },
+            { label: "Short break", value: shortMins, max: 60, idx: 1 },
+            { label: "Long break", value: longMins, max: 90, idx: 2 }
+          ].map((f) => (
+            <div key={f.idx}>
+              <label className={`block text-[10px] font-semibold uppercase ${theme.textMuted}`}>{f.label}</label>
+              <NumberDraftInput
+                value={f.value}
+                min={1}
+                max={f.max}
+                ariaLabel={f.label}
+                onCommit={(n) =>
+                  updatePomoDurations(f.idx === 0 ? n : focusMins, f.idx === 1 ? n : shortMins, f.idx === 2 ? n : longMins)
+                }
+                className={`mt-1 w-full rounded-lg border px-2.5 py-1.5 text-center text-sm font-bold ${theme.border} ${theme.surface} ${theme.text}`}
+              />
+            </div>
+          ))}
+        </div>
+      );
+
+      let trackerCleared = 0;
+      for (let i = 0; i < trackerTotal; i++) if (Number(trackerStates[i]) === 2) trackerCleared++;
+      const questionTracker = (compact, size) => (
+        <QuestionTracker
+          theme={theme}
+          compact={compact}
+          total={trackerTotal}
+          states={trackerStates}
+          page={trackerPage}
+          filter={trackerFilter}
+          setPage={setTrackerPage}
+          setFilter={setTrackerFilter}
+          onCycle={cycleQuestion}
+          onSetTotal={changeTrackerTotal}
+          onReset={resetTracker}
+          syncLabel={user && !user.isAnonymous ? "Live-synced across your devices" : "Saved on this device (sign in to sync)"}
+          size={size}
+        />
+      );
+
+      const progressData = useMemo(
+        () => buildProgress(dailyLogs, settings, grandTests, getTodayStr(), analytics.projectedAir),
+        [dailyLogs, settings, grandTests, analytics.projectedAir]
+      );
+
+      // ---- fullscreen pomodoro pieces ----
+      const uiSwap = Math.abs(Math.round(uiRotation / 90)) % 2 === 1;
+      const uiW = uiSwap ? vp.h : vp.w;
+      const uiH = uiSwap ? vp.w : vp.h;
+      const uiLandscape = uiW > uiH * 1.15;
+      const pomoClockChars = Math.max(2, String(Math.floor(pomoTotalSecs / 60)).length) + 3; // "MM:SS" is padded to 2 digits
+      const pomoChipCls = `rounded-xl border font-bold ${theme.border} ${uiLandscape ? "px-2.5 py-1.5 text-[11px]" : "px-3 py-2 text-xs"}`;
+
+      const pomoChips = (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            onClick={toggleAutoRotate}
+            className={`${pomoChipCls} ${autoRotate ? `${theme.accentSoft} ${theme.accentText}` : theme.surfaceAlt}`}
+          >
+            🔄 Auto-rotate {autoRotate ? "on" : "off"}
+          </button>
+          <button onClick={rotateManual} className={`${pomoChipCls} ${theme.surfaceAlt}`}>
+            ↻ Rotate
+          </button>
+          <button
+            onClick={() => {
+              setTrackerOpen(!trackerOpen);
+              setPomoSettingsOpen(false);
+            }}
+            className={`${pomoChipCls} ${trackerOpen ? `${theme.accentSoft} ${theme.accentText}` : theme.surfaceAlt}`}
+          >
+            🔲 Questions
+          </button>
+          <button
+            onClick={() => {
+              setPomoSettingsOpen(!pomoSettingsOpen);
+              setTrackerOpen(false);
+            }}
+            className={`${pomoChipCls} ${pomoSettingsOpen ? `${theme.accentSoft} ${theme.accentText}` : theme.surfaceAlt}`}
+          >
+            ⚙ Timers
+          </button>
+          <button onClick={exitPomoFullscreen} className={`${pomoChipCls} ${theme.surfaceAlt}`}>
+            ✕ Exit
+          </button>
+        </div>
+      );
+
+      const pomoTabs = (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {[
+            { id: "focus", label: `Focus (${focusMins}m)` },
+            { id: "shortBreak", label: `Short (${shortMins}m)` },
+            { id: "longBreak", label: `Long (${longMins}m)` }
+          ].map((m) => (
+            <button
+              key={m.id}
+              onClick={() => switchPomoMode(m.id)}
+              className={`rounded-full font-bold ${uiLandscape ? "px-2.5 py-1 text-xs" : "px-4 py-1.5 text-sm"} ${
+                pomoMode === m.id ? `${theme.accentSoft} ${theme.accentText}` : theme.textMuted
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      );
+
+      const pomoSettingsPanel = pomoSettingsOpen && (
+        <div className={`w-full max-w-md rounded-xl border p-3 ${theme.border} ${theme.surfaceAlt}`}>
+          <div className="mb-2 flex flex-wrap justify-center gap-1.5">
+            {[
+              { label: "25/5", f: 25, s: 5, l: 15 },
+              { label: "50/10", f: 50, s: 10, l: 25 },
+              { label: "90/15", f: 90, s: 15, l: 30 }
+            ].map((pr) => (
+              <button
+                key={pr.label}
+                onClick={() => updatePomoDurations(pr.f, pr.s, pr.l)}
+                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                  focusMins === pr.f ? `${theme.accentBorder} ${theme.accentSoft} ${theme.accentText}` : `${theme.border} ${theme.textMuted}`
+                }`}
+              >
+                {pr.label}
+              </button>
+            ))}
+          </div>
+          {durationEditor}
+        </div>
+      );
+
+      const pomoButtons = (
+        <div className={`flex flex-wrap items-center justify-center ${uiLandscape ? "gap-2" : "gap-3"}`}>
+          <button
+            onClick={startPauseTimer}
+            className={`rounded-2xl font-bold shadow-md ${uiLandscape ? "px-7 py-2 text-base" : "px-9 py-3 text-lg"} ${theme.accent}`}
+          >
+            {isRunning ? "Pause" : "Start"}
+          </button>
+          <button
+            onClick={resetTimer}
+            className={`rounded-2xl border font-semibold ${uiLandscape ? "px-3 py-2 text-xs" : "px-5 py-3 text-sm"} ${theme.border} ${theme.surfaceAlt}`}
+          >
+            Reset
+          </button>
+          <button
+            onClick={logPartialFocus}
+            className={`rounded-2xl border font-semibold ${uiLandscape ? "px-3 py-2 text-xs" : "px-5 py-3 text-sm"} ${theme.border} ${theme.surfaceAlt}`}
+          >
+            ✓ Save Mins
+          </button>
+        </div>
+      );
+
+      const pomoStats = (
+        <div className={`text-center text-sm font-semibold ${theme.textMuted}`}>
+          🍅 {completedPomosToday} blocks today • {formatMinutes(analytics.todayFocusMinutes)} focus
+        </div>
+      );
+
+      // Donut Pie Chart SVG
+      const size = 186;
+      const strokeW = 18;
+      const radius = (size - strokeW) / 2;
+      const circ = 2 * Math.PI * radius;
+      const dashOffset = circ - (analytics.completionPct / 100) * circ;
+
+      return (
+        <div className={`min-h-screen ${theme.bg} ${theme.text} pb-24 transition-colors md:pb-10`}>
+          {toast && (
+            <div className="fixed top-4 right-4 left-4 z-[70] mx-auto max-w-md">
+              <div
+                className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-sm font-semibold shadow-2xl ${
+                  toast.type === "error"
+                    ? "border-red-500/50 bg-red-950 text-red-100"
+                    : "border-cyan-500/40 bg-slate-900 text-white"
+                }`}
+              >
+                <span>{toast.msg}</span>
+                <button onClick={() => setToast(null)} className="ml-3 opacity-75">
+                  ✕
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* FULLSCREEN POMODORO */}
+          {pomoFullscreen && (
+            <div className={`fixed inset-0 z-[60] overflow-hidden ${theme.bg} ${theme.text}`}>
+              <div
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  top: "50%",
+                  width: uiW,
+                  height: uiH,
+                  transform: `translate(-50%, -50%) rotate(${uiRotation}deg)`,
+                  transition: "transform 0.35s ease"
+                }}
+                className={`flex ${uiLandscape ? "flex-row" : "flex-col"}`}
+              >
+                {!uiLandscape && (
+                  <div className="flex flex-shrink-0 flex-col items-center gap-2 px-3 pt-3">
+                    {pomoChips}
+                    {pomoTabs}
+                    {pomoSettingsPanel}
+                  </div>
+                )}
+
+                <MeasuredBox className="relative min-h-0 min-w-0 flex-1">
+                  {(sz) => {
+                    const fs = Math.max(36, Math.min((sz.w * 0.9) / (pomoClockChars * 0.67), sz.h * 0.2));
+                    return (
+                      <>
+                        <SandClock
+                          width={sz.w}
+                          height={sz.h}
+                          bandH={Math.round(fs + 64)}
+                          total={pomoTotalSecs}
+                          elapsed={Math.max(0, pomoTotalSecs - secondsLeft)}
+                          accent={theme.chartPrimary}
+                        />
+                        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                          <div className={`text-sm font-bold tracking-widest uppercase ${theme.accentText}`}>
+                            {pomoModeLabel}
+                          </div>
+                          <div className="font-mono font-black tracking-wider" style={{ fontSize: fs, lineHeight: 1 }}>
+                            {formattedClock}
+                          </div>
+                        </div>
+                        {trackerOpen && (
+                          <div
+                            className={`absolute z-10 overflow-y-auto border p-3 shadow-2xl ${theme.surface} ${theme.border} ${
+                              uiLandscape ? "bottom-0 right-0 top-0 w-[250px] rounded-l-2xl" : "inset-x-0 bottom-0 max-h-[82%] rounded-t-2xl"
+                            }`}
+                          >
+                            <div className="mb-2 flex items-center justify-between">
+                              <div className="text-sm font-bold leading-tight">
+                                Questions <span className={`font-semibold ${theme.textMuted}`}>{trackerCleared}/{trackerTotal} ✓</span>
+                              </div>
+                              <div className={`font-mono text-base font-black ${theme.accentText}`}>
+                                {isRunning ? "⏱ " : "⏸ "}
+                                {formattedClock}
+                              </div>
+                              <button
+                                onClick={() => setTrackerOpen(false)}
+                                className={`rounded-lg border px-2 py-0.5 text-xs font-bold ${theme.border}`}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                            {questionTracker(true, uiLandscape ? 34 : 42)}
+                          </div>
+                        )}
+                      </>
+                    );
+                  }}
+                </MeasuredBox>
+
+                {!uiLandscape && (
+                  <div className="flex flex-shrink-0 flex-col items-center gap-2 px-3 pb-4">
+                    {pomoButtons}
+                    {pomoStats}
+                  </div>
+                )}
+                {uiLandscape && (
+                  <div className="flex w-64 flex-shrink-0 flex-col items-stretch justify-center gap-2 overflow-y-auto px-3 py-2">
+                    {pomoChips}
+                    {pomoTabs}
+                    {pomoSettingsPanel}
+                    {pomoButtons}
+                    {pomoStats}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TOP BAR */}
+          <header className={`sticky top-0 z-30 border-b ${theme.border} ${theme.surface}/95 backdrop-blur-md`}>
+            <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
+                    RadioRank <span className={theme.accentText}>999</span>
+                  </h1>
+                  <span className={`hidden rounded-full px-2 py-0.5 text-[10px] font-bold uppercase sm:inline-block ${theme.accentSoft} ${theme.accentText}`}>
+                    MD Radiodiagnosis
+                  </span>
+                </div>
+                <p className={`text-xs ${theme.textMuted}`}>
+                  Target: AIR &lt; 1000 • {analytics.daysRemaining} days to {settings.examDate}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setInstallModalOpen(true)}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold ${theme.accentBorder} ${theme.accentSoft} ${theme.accentText}`}
+                >
+                  📲 Get App
+                </button>
+                <button
+                  onClick={() => setGoogleModalOpen(true)}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold ${theme.border} ${theme.surfaceAlt}`}
+                >
+                  {user && !user.isAnonymous
+                    ? `🟢 ${(user.email || user.displayName || "Google User").split("@")[0]}`
+                    : "☁️ Google Sync"}
+                </button>
+              </div>
+            </div>
+
+            <nav className="mx-auto hidden max-w-6xl gap-2 px-4 pb-2.5 md:flex">
+              {[
+                { id: "dashboard", label: "Command Center" },
+                { id: "log", label: "Daily QBank Log" },
+                { id: "gts", label: "Grand Tests & Streak" },
+                { id: "analytics", label: "Rank & Trajectory" },
+                { id: "settings", label: "Settings & Install" }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                    activeTab === tab.id ? theme.accent : `${theme.textMuted} hover:opacity-90`
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </nav>
+          </header>
+
+          <main className="mx-auto max-w-6xl space-y-5 px-4 pt-5">
+            {/* STREAK PENALTY ALERT */}
+            {analytics.yesterdayMissed && analytics.todaySolved === 0 && (
+              <div className="flex flex-col justify-between gap-3 rounded-2xl border border-red-500/40 bg-red-950/60 p-4 text-red-100 sm:flex-row sm:items-center">
+                <div>
+                  <h3 className="text-sm font-bold text-red-200">
+                    ⚠️ Streak Broken! 1.5x Forgetting Penalty Active (-{Math.round(settings.forgettingRate * 1.5)} Qs/day)
+                  </h3>
+                  <p className="mt-0.5 text-xs text-red-200/80">
+                    Skipping yesterday pulled your effective retention backwards. Log questions today to restore your streak!
+                  </p>
+                </div>
+                <button
+                  onClick={() => handleAddQuestions(25, "Marrow QBank")}
+                  className="shrink-0 rounded-xl bg-red-500 px-4 py-2.5 text-xs font-bold text-white"
+                >
+                  +25 Qs Rescue Now
+                </button>
+              </div>
+            )}
+
+            {/* TAB 1: DASHBOARD */}
+            {activeTab === "dashboard" && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+                  <div className={`rounded-2xl border p-4 ${theme.surface} ${theme.border}`}>
+                    <div className={`text-xs font-medium ${theme.textMuted}`}>Done Today</div>
+                    <div className="mt-2 flex items-baseline gap-1.5">
+                      <span className="text-2xl font-extrabold sm:text-3xl">{analytics.todaySolved}</span>
+                      <span className={`text-xs font-semibold ${theme.textMuted}`}>/ {analytics.dailyTarget} req</span>
+                    </div>
+                    <div className={`mt-2 h-1.5 w-full overflow-hidden rounded-full ${theme.surfaceAlt}`}>
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${Math.min(100, (analytics.todaySolved / Math.max(1, analytics.dailyTarget)) * 100)}%`,
+                          backgroundColor: theme.chartPrimary
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className={`rounded-2xl border p-4 ${theme.surface} ${theme.border}`}>
+                    <div className={`text-xs font-medium ${theme.textMuted}`}>Projected AIR</div>
+                    <div
+                      className={`mt-2 text-2xl font-extrabold sm:text-3xl ${
+                        analytics.projectedAir <= 1000 ? "text-emerald-400" : theme.text
+                      }`}
+                    >
+                      #{analytics.projectedAir.toLocaleString("en-IN")}
+                    </div>
+                    <p className={`mt-1 text-xs font-medium ${theme.accentText}`}>
+                      {analytics.projectedPercentile}%ile • {analytics.projectedAir <= 1000 ? "Radio Seat Zone" : "Push Pace"}
+                    </p>
+                  </div>
+
+                  <div className={`rounded-2xl border p-4 ${theme.surface} ${theme.border}`}>
+                    <div className={`text-xs font-medium ${theme.textMuted}`}>Active Streak</div>
+                    <div className="mt-2 flex items-baseline gap-1.5">
+                      <span className="text-2xl font-extrabold sm:text-3xl">🔥 {analytics.streak}</span>
+                      <span className={`text-xs ${theme.textMuted}`}>days</span>
+                    </div>
+                    <p className="mt-1 truncate text-xs font-medium text-orange-400">
+                      {analytics.currentBadge.icon} {analytics.currentBadge.title}
+                    </p>
+                  </div>
+
+                  <div className={`rounded-2xl border p-4 ${theme.surface} ${theme.border}`}>
+                    <div className={`text-xs font-medium ${theme.textMuted}`}>Focused Today</div>
+                    <div className="mt-2 text-2xl font-extrabold sm:text-3xl">
+                      {formatMinutes(analytics.todayFocusMinutes)}
+                    </div>
+                    <p className={`mt-1 text-xs ${theme.textMuted}`}>
+                      GT Streak: <strong className={theme.text}>{analytics.gtStreak}</strong> done
+                    </p>
+                  </div>
+                </div>
+
+                {/* QUICK LOGGER + PIE CHART */}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                  <div className={`flex flex-col justify-between rounded-2xl border p-5 lg:col-span-7 ${theme.surface} ${theme.border}`}>
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h2 className="text-base font-bold">Quick Question Logger</h2>
+                          <p className={`text-xs ${theme.textMuted}`}>
+                            Marrow QBank, DBMCI T&D, Bhatia Calicut, or Custom Module
+                          </p>
+                        </div>
+                        <input
+                          type="date"
+                          value={selectedDate}
+                          onChange={(e) => setSelectedDate(e.target.value)}
+                          className={`rounded-xl border px-3 py-1.5 text-xs font-semibold ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                        />
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {["Marrow QBank", "DBMCI T&D", "Bhatia Calicut", "Custom Module"].map((src) => (
+                          <button
+                            key={src}
+                            type="button"
+                            onClick={() => setSourceTag(src)}
+                            className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                              sourceTag === src
+                                ? `${theme.accentBorder} ${theme.accentSoft} ${theme.accentText}`
+                                : `${theme.border} ${theme.textMuted}`
+                            }`}
+                          >
+                            {src}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="mt-4">
+                        <span className={`text-[11px] font-semibold uppercase tracking-wider ${theme.textMuted}`}>
+                          One-Tap Add to {selectedDate === analytics.todayStr ? "Today" : selectedDate}:
+                        </span>
+                        <div className="mt-2 grid grid-cols-4 gap-2.5">
+                          {[10, 25, 50, 90].map((num) => (
+                            <button
+                              key={num}
+                              type="button"
+                              onClick={() => handleAddQuestions(num)}
+                              className={`flex flex-col items-center justify-center rounded-xl border py-3 font-bold transition active:scale-95 ${theme.border} ${theme.surfaceAlt}`}
+                            >
+                              <span className={`text-base sm:text-lg ${theme.accentText}`}>+{num}</span>
+                              <span className={`text-[10px] ${theme.textMuted}`}>Qs</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder="Custom Qs (e.g. 120)"
+                          value={questionInput}
+                          onChange={(e) => setQuestionInput(e.target.value)}
+                          className={`w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium outline-none ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Subject / Topic note"
+                          value={noteInput}
+                          onChange={(e) => setNoteInput(e.target.value)}
+                          className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleAddQuestions(questionInput)}
+                          className={`shrink-0 rounded-xl px-5 py-2.5 text-sm font-bold shadow-md ${theme.accent}`}
+                        >
+                          + Log Qs
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className={`mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs ${theme.border} ${theme.surfaceAlt}`}>
+                      <div>
+                        <span className={theme.textMuted}>Forgetting Decay: </span>
+                        <strong className="text-rose-400">-{settings.forgettingRate} Qs/day</strong>
+                        <span className={theme.textMuted}> (Lost: {analytics.forgottenTotal.toLocaleString()} Qs)</span>
+                      </div>
+                      <div>
+                        <span className={theme.textMuted}>Daily Target: </span>
+                        <strong className={theme.accentText}>{analytics.dailyTarget} Qs/day</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* PIE CHART */}
+                  <div className={`flex flex-col items-center justify-between rounded-2xl border p-5 lg:col-span-5 ${theme.surface} ${theme.border}`}>
+                    <div className="w-full text-left">
+                      <h2 className="text-base font-bold">20,000 Question Milestone</h2>
+                      <p className={`text-xs ${theme.textMuted}`}>
+                        Net retained pool after Ebbinghaus forgetting factor
+                      </p>
+                    </div>
+
+                    <div className="relative my-3 flex items-center justify-center">
+                      <svg width={size} height={size} className="-rotate-90 transform">
+                        <circle
+                          cx={size / 2}
+                          cy={size / 2}
+                          r={radius}
+                          fill="transparent"
+                          stroke={theme.chartTrack}
+                          strokeWidth={strokeW}
+                        />
+                        <circle
+                          cx={size / 2}
+                          cy={size / 2}
+                          r={radius}
+                          fill="transparent"
+                          stroke={theme.chartPrimary}
+                          strokeWidth={strokeW}
+                          strokeDasharray={circ}
+                          strokeDashoffset={dashOffset}
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <div className="absolute flex flex-col items-center text-center">
+                        <span className="text-3xl font-extrabold">{analytics.completionPct}%</span>
+                        <span className={`text-xs font-medium ${theme.textMuted}`}>
+                          {analytics.retained.toLocaleString()} / {settings.targetQuestions.toLocaleString()}
+                        </span>
+                        <span className={`mt-0.5 text-[10px] uppercase tracking-wider ${theme.accentText}`}>
+                          Retained Qs
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid w-full grid-cols-3 gap-2 text-center text-xs">
+                      <div className={`rounded-xl p-2.5 ${theme.surfaceAlt}`}>
+                        <div className={theme.textMuted}>Raw Solved</div>
+                        <div className="mt-0.5 font-bold">{analytics.rawTotal.toLocaleString()}</div>
+                      </div>
+                      <div className={`rounded-xl p-2.5 ${theme.surfaceAlt}`}>
+                        <div className={theme.textMuted}>Forgotten</div>
+                        <div className="mt-0.5 font-bold text-rose-400">
+                          -{analytics.forgottenTotal.toLocaleString()}
+                        </div>
+                      </div>
+                      <div className={`rounded-xl p-2.5 ${theme.surfaceAlt}`}>
+                        <div className={theme.textMuted}>Remaining</div>
+                        <div className={`mt-0.5 font-bold ${theme.accentText}`}>
+                          {analytics.remainingQuestions.toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* POMODORO & STREAK RANKS */}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                  <div className={`rounded-2xl border p-5 lg:col-span-6 ${theme.surface} ${theme.border}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-base font-bold">Custom Pomodoro Timer</h2>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${theme.accentSoft} ${theme.accentText}`}>
+                            {completedPomosToday} blocks today
+                          </span>
+                        </div>
+                        <p className={`text-xs ${theme.textMuted}`}>
+                          Set custom focus/break durations; auto-logs minutes
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { label: "25/5", f: 25, s: 5, l: 15 },
+                          { label: "50/10", f: 50, s: 10, l: 25 },
+                          { label: "90/15", f: 90, s: 15, l: 30 }
+                        ].map((p) => (
+                          <button
+                            key={p.label}
+                            onClick={() => {
+                              setShowCustomPomo(false);
+                              updatePomoDurations(p.f, p.s, p.l);
+                            }}
+                            className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                              focusMins === p.f && !showCustomPomo
+                                ? `${theme.accentBorder} ${theme.accentSoft} ${theme.accentText}`
+                                : `${theme.border} ${theme.textMuted}`
+                            }`}
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                        <button
+                          onClick={() => setShowCustomPomo(!showCustomPomo)}
+                          className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                            showCustomPomo
+                              ? `${theme.accentBorder} ${theme.accentSoft} ${theme.accentText}`
+                              : `${theme.border} ${theme.textMuted}`
+                          }`}
+                        >
+                          Custom
+                        </button>
+                      </div>
+                    </div>
+
+                    {showCustomPomo && (
+                      <div className={`mt-3 rounded-xl border p-3 ${theme.border} ${theme.surfaceAlt}`}>
+                        {durationEditor}
+                      </div>
+                    )}
+
+                    <div className="mt-4 flex justify-center gap-1.5">
+                      {[
+                        { id: "focus", label: `Focus (${focusMins}m)` },
+                        { id: "shortBreak", label: `Short (${shortMins}m)` },
+                        { id: "longBreak", label: `Long (${longMins}m)` }
+                      ].map((m) => (
+                        <button
+                          key={m.id}
+                          onClick={() => switchPomoMode(m.id)}
+                          className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                            pomoMode === m.id ? `${theme.accentSoft} ${theme.accentText}` : theme.textMuted
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="my-4 text-center font-mono text-5xl font-black tracking-wider sm:text-6xl">
+                      {formattedClock}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                      <button
+                        onClick={startPauseTimer}
+                        className={`rounded-xl px-6 py-3 text-sm font-bold shadow-md ${theme.accent}`}
+                      >
+                        {isRunning ? "Pause" : "Start Session"}
+                      </button>
+                      <button
+                        onClick={resetTimer}
+                        className={`rounded-xl border px-4 py-3 text-sm font-semibold ${theme.border} ${theme.surfaceAlt}`}
+                      >
+                        Reset
+                      </button>
+                      <button
+                        onClick={logPartialFocus}
+                        className={`rounded-xl border px-4 py-3 text-sm font-semibold ${theme.border} ${theme.surfaceAlt}`}
+                      >
+                        ✓ Save Mins
+                      </button>
+                      <button
+                        onClick={enterPomoFullscreen}
+                        className={`rounded-xl border px-4 py-3 text-sm font-semibold ${theme.accentBorder} ${theme.accentSoft} ${theme.accentText}`}
+                      >
+                        ⛶ Fullscreen
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* QUESTION TRACKER */}
+                  <div className={`rounded-2xl border p-5 lg:col-span-6 ${theme.surface} ${theme.border}`}>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-bold">Question Tracker</h2>
+                        <p className={`text-xs ${theme.textMuted}`}>Mark each question as you review it • updates live on all devices</p>
+                      </div>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${theme.accentSoft} ${theme.accentText}`}>
+                        {trackerCleared}/{trackerTotal} cleared
+                      </span>
+                    </div>
+                    {questionTracker(false)}
+                  </div>
+
+                  {/* STREAK RANKS */}
+                  <div className={`flex flex-col justify-between rounded-2xl border p-5 lg:col-span-6 ${theme.surface} ${theme.border}`}>
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="text-base font-bold">Radiodiagnosis Streak Ranks</h2>
+                          <p className={`text-xs ${theme.textMuted}`}>
+                            Consistency protects retention & unlocks resident ranks
+                          </p>
+                        </div>
+                        <span className="rounded-xl bg-orange-500/15 px-3 py-1 text-xs font-bold text-orange-400">
+                          🔥 {analytics.streak} Day Streak
+                        </span>
+                      </div>
+                      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {RADIOLOGY_BADGES.slice(0, 6).map((b) => {
+                          const unlocked = analytics.streak >= b.days;
+                          return (
+                            <div
+                              key={b.days}
+                              className={`flex items-center gap-3 rounded-xl border p-2.5 ${
+                                unlocked
+                                  ? `${theme.accentBorder} ${theme.accentSoft}`
+                                  : `${theme.border} opacity-50`
+                              }`}
+                            >
+                              <span className="text-2xl">{b.icon}</span>
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-xs font-bold">{b.title}</div>
+                                <div className={`text-[11px] ${theme.textMuted}`}>
+                                  {b.days}d • {b.subtitle}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    {analytics.nextBadge && (
+                      <div className={`mt-4 rounded-xl border p-3 text-xs ${theme.border} ${theme.surfaceAlt}`}>
+                        Next Rank: <strong>{analytics.nextBadge.title}</strong> in{" "}
+                        <span className={theme.accentText}>
+                          {analytics.nextBadge.days - analytics.streak} more days
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: DAILY LOG HISTORY */}
+            {activeTab === "log" && (
+              <div className={`rounded-2xl border p-5 ${theme.surface} ${theme.border}`}>
+                <h2 className="text-lg font-bold">Date-Specific Question & Focus History</h2>
+                <div className="mt-4 space-y-2.5">
+                  {Object.keys(dailyLogs).length === 0 ? (
+                    <p className={`py-8 text-center text-sm ${theme.textMuted}`}>
+                      No logs recorded yet. Add questions from the Command Center!
+                    </p>
+                  ) : (
+                    Object.keys(dailyLogs)
+                      .sort((a, b) => b.localeCompare(a))
+                      .map((dateStr) => {
+                        const entry = dailyLogs[dateStr];
+                        const isEditing = editDate === dateStr;
+                        const num = (v) => Math.max(0, Math.floor(Number(v) || 0));
+                        const editTotal = isEditing
+                          ? num(editForm.marrow) + num(editForm.dbmci) + num(editForm.bhatia) + num(editForm.custom)
+                          : 0;
+                        const fields = [
+                          { key: "marrow", label: "Marrow" },
+                          { key: "dbmci", label: "DBMCI" },
+                          { key: "bhatia", label: "Bhatia" },
+                          { key: "custom", label: "Custom" },
+                          { key: "focusMinutes", label: "Focus (min)" },
+                          { key: "pomodoros", label: "Pomodoros" }
+                        ];
+                        return (
+                          <div
+                            key={dateStr}
+                            className={`rounded-xl border p-3.5 ${theme.border} ${theme.surfaceAlt}`}
+                          >
+                            {isEditing ? (
+                              <div>
+                                <div className="flex items-center justify-between">
+                                  <div className="font-bold">{dateStr}</div>
+                                  <span className={`text-lg font-extrabold ${theme.accentText}`}>{editTotal} Qs</span>
+                                </div>
+                                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-6">
+                                  {fields.map((f) => (
+                                    <div key={f.key}>
+                                      <label className={`mb-1 block text-[10px] font-semibold uppercase ${theme.textMuted}`}>
+                                        {f.label}
+                                      </label>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={editForm[f.key]}
+                                        onChange={(e) => setEditForm({ ...editForm, [f.key]: e.target.value })}
+                                        className={`w-full rounded-lg border px-2.5 py-1.5 text-xs font-bold ${theme.border} ${theme.surface} ${theme.text}`}
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+                                <input
+                                  type="text"
+                                  placeholder="Subject / Topic note"
+                                  value={editForm.note}
+                                  onChange={(e) => setEditForm({ ...editForm, note: e.target.value })}
+                                  className={`mt-2.5 w-full rounded-lg border px-2.5 py-1.5 text-xs ${theme.border} ${theme.surface} ${theme.text}`}
+                                />
+                                <div className="mt-3 flex justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditDate(null)}
+                                    className={`rounded-xl border px-4 py-2 text-xs font-semibold ${theme.border} ${theme.surface}`}
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const updated = {
+                                        ...entry,
+                                        marrow: num(editForm.marrow),
+                                        dbmci: num(editForm.dbmci),
+                                        bhatia: num(editForm.bhatia),
+                                        custom: num(editForm.custom),
+                                        focusMinutes: num(editForm.focusMinutes),
+                                        pomodoros: num(editForm.pomodoros),
+                                        note: (editForm.note || "").trim(),
+                                        questions: editTotal
+                                      };
+                                      const nextLogs = { ...dailyLogs, [dateStr]: updated };
+                                      setDailyLogs(nextLogs);
+                                      pushToCloud(settings, nextLogs, grandTests);
+                                      setEditDate(null);
+                                      showToast(`Updated log for ${dateStr}`, "success");
+                                    }}
+                                    className={`rounded-xl px-4 py-2 text-xs font-bold ${theme.accent}`}
+                                  >
+                                    Save changes
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                  <div className="font-bold">{dateStr}</div>
+                                  <div className={`mt-0.5 text-xs ${theme.textMuted}`}>
+                                    Marrow: {entry.marrow || 0} • DBMCI: {entry.dbmci || 0} • Bhatia:{" "}
+                                    {entry.bhatia || 0} • Custom: {entry.custom || 0} • Focus:{" "}
+                                    {formatMinutes(entry.focusMinutes || 0)} • 🍅 {entry.pomodoros || 0}
+                                    {entry.note ? ` • "${entry.note}"` : ""}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className={`text-lg font-extrabold ${theme.accentText}`}>
+                                    {entry.questions || 0} Qs
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setConfirmDelete(null);
+                                      setEditForm({
+                                        marrow: entry.marrow || 0,
+                                        dbmci: entry.dbmci || 0,
+                                        bhatia: entry.bhatia || 0,
+                                        custom: entry.custom || 0,
+                                        focusMinutes: entry.focusMinutes || 0,
+                                        pomodoros: entry.pomodoros || 0,
+                                        note: entry.note || ""
+                                      });
+                                      setEditDate(dateStr);
+                                    }}
+                                    className={`rounded-lg px-2 py-1 text-xs font-bold ${theme.accentText}`}
+                                  >
+                                    Edit
+                                  </button>
+                                  {confirmDelete === dateStr ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const nextLogs = { ...dailyLogs };
+                                          delete nextLogs[dateStr];
+                                          setDailyLogs(nextLogs);
+                                          pushToCloud(settings, nextLogs, grandTests);
+                                          setConfirmDelete(null);
+                                          showToast(`Deleted log for ${dateStr}`, "info");
+                                        }}
+                                        className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-bold text-white"
+                                      >
+                                        Confirm
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmDelete(null)}
+                                        className={`rounded-lg px-2 py-1 text-xs font-semibold ${theme.textMuted}`}
+                                      >
+                                        Cancel
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDelete(dateStr)}
+                                      className="rounded-lg px-2 py-1 text-xs font-bold text-rose-400"
+                                    >
+                                      Delete
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: GRAND TESTS */}
+            {activeTab === "gts" && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className={`rounded-2xl border p-4 ${theme.surface} ${theme.border}`}>
+                    <span className={`text-xs ${theme.textMuted}`}>GT Streak</span>
+                    <div className="mt-1 text-2xl font-extrabold text-amber-400">{analytics.gtStreak} GTs</div>
+                  </div>
+                  <div className={`rounded-2xl border p-4 ${theme.surface} ${theme.border}`}>
+                    <span className={`text-xs ${theme.textMuted}`}>Completed GTs</span>
+                    <div className="mt-1 text-2xl font-extrabold">{analytics.completedGtsCount}</div>
+                  </div>
+                  <div className={`rounded-2xl border p-4 ${theme.surface} ${theme.border}`}>
+                    <span className={`text-xs ${theme.textMuted}`}>Latest GT Rank</span>
+                    <div className={`mt-1 text-2xl font-extrabold ${theme.accentText}`}>
+                      {analytics.latestGtRank ? `#${analytics.latestGtRank.rank}` : "--"}
+                    </div>
+                  </div>
+                  <div className={`rounded-2xl border p-4 ${theme.surface} ${theme.border}`}>
+                    <span className={`text-xs ${theme.textMuted}`}>Latest Percentile</span>
+                    <div className="mt-1 text-2xl font-extrabold text-emerald-400">
+                      {analytics.latestGtPct ? `${analytics.latestGtPct.percentile}%` : "--"}
+                    </div>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const obj = {
+                      id: editingGtId || "gt_" + Date.now(),
+                      gtNumber: Number(gtNumber) || 1,
+                      source: gtSource,
+                      date: gtDate,
+                      corrects: gtCorrects !== "" ? Number(gtCorrects) : null,
+                      rank: gtRank !== "" ? Number(gtRank) : null,
+                      percentile: gtPercentile !== "" ? Number(gtPercentile) : null,
+                      done: true
+                    };
+                    const nextGts = editingGtId
+                      ? grandTests.map((g) => (g.id === editingGtId ? obj : g))
+                      : [obj, ...grandTests];
+                    setGrandTests(nextGts);
+                    pushToCloud(settings, dailyLogs, nextGts);
+                    setGtNumber(
+                      editingGtId
+                        ? Math.max(0, ...nextGts.map((g) => Number(g.gtNumber) || 0)) + 1
+                        : Number(obj.gtNumber) + 1
+                    );
+                    setEditingGtId(null);
+                    setGtCorrects("");
+                    setGtRank("");
+                    setGtPercentile("");
+                    showToast(`GT #${obj.gtNumber} ${editingGtId ? "updated" : "saved"}!`, "success");
+                  }}
+                  className={`rounded-2xl border p-5 ${theme.surface} ${theme.border}`}
+                >
+                  <h2 className="text-base font-bold">Log Grand Test / T&D Exam</h2>
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    <div>
+                      <label className={`mb-1 block text-xs ${theme.textMuted}`}>GT No.</label>
+                      <input
+                        type="number"
+                        min="1"
+                        required
+                        value={gtNumber}
+                        onChange={(e) => setGtNumber(e.target.value)}
+                        className={`w-full rounded-xl border px-3 py-2 text-sm font-bold ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`mb-1 block text-xs ${theme.textMuted}`}>Platform / Exam</label>
+                      <select
+                        value={gtSource}
+                        onChange={(e) => setGtSource(e.target.value)}
+                        className={`w-full rounded-xl border px-3 py-2 text-sm ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                      >
+                        <option value="Marrow GT">Marrow GT</option>
+                        <option value="DBMCI T&D">DBMCI T&D</option>
+                        <option value="Bhatia Calicut">Bhatia Calicut</option>
+                        <option value="Custom Module">Custom Module</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={`mb-1 block text-xs ${theme.textMuted}`}>Corrects (/200)</label>
+                      <input
+                        type="number"
+                        placeholder="e.g. 148"
+                        value={gtCorrects}
+                        onChange={(e) => setGtCorrects(e.target.value)}
+                        className={`w-full rounded-xl border px-3 py-2 text-sm ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`mb-1 block text-xs ${theme.textMuted}`}>AIR Rank</label>
+                      <input
+                        type="number"
+                        placeholder="e.g. 920"
+                        value={gtRank}
+                        onChange={(e) => {
+                          setGtRank(e.target.value);
+                          if (e.target.value) {
+                            const r = Number(e.target.value);
+                            setGtPercentile(Math.min(99.99, Math.max(1, ((225000 - r) / 225000) * 100)).toFixed(2));
+                          }
+                        }}
+                        className={`w-full rounded-xl border px-3 py-2 text-sm ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`mb-1 block text-xs ${theme.textMuted}`}>Percentile</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="e.g. 99.59"
+                        value={gtPercentile}
+                        onChange={(e) => setGtPercentile(e.target.value)}
+                        className={`w-full rounded-xl border px-3 py-2 text-sm ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-3">
+                    <input
+                      type="date"
+                      value={gtDate}
+                      onChange={(e) => setGtDate(e.target.value)}
+                      className={`rounded-xl border px-3 py-2 text-xs ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                    />
+                    <div className="flex items-center gap-2">
+                      {editingGtId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingGtId(null);
+                            setGtCorrects("");
+                            setGtRank("");
+                            setGtPercentile("");
+                            setGtNumber(Math.max(0, ...grandTests.map((g) => Number(g.gtNumber) || 0)) + 1);
+                          }}
+                          className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${theme.border} ${theme.surfaceAlt}`}
+                        >
+                          Cancel edit
+                        </button>
+                      )}
+                      <button type="submit" className={`rounded-xl px-5 py-2.5 text-sm font-bold ${theme.accent}`}>
+                        {editingGtId ? "Update GT Record" : "Save GT Record"}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+
+                <div className={`rounded-2xl border p-5 ${theme.surface} ${theme.border}`}>
+                  <h3 className="mb-3 text-base font-bold">Grand Test Logbook</h3>
+                  <div className="space-y-2.5">
+                    {grandTests.map((gt) => (
+                      <div
+                        key={gt.id}
+                        className={`flex items-center justify-between rounded-xl border p-3.5 ${theme.border} ${theme.surfaceAlt}`}
+                      >
+                        <div>
+                          <div className="font-bold">
+                            {gt.source} -- GT #{gt.gtNumber}
+                          </div>
+                          <div className={`text-xs ${theme.textMuted}`}>
+                            {gt.date}
+                            {gt.corrects ? ` • ${gt.corrects}/200` : ""}
+                            {gt.rank ? ` • AIR #${gt.rank}` : ""}
+                            {gt.percentile ? ` • ${gt.percentile}%ile` : ""}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingGtId(gt.id);
+                              setGtNumber(gt.gtNumber);
+                              setGtSource(gt.source);
+                              setGtDate(gt.date);
+                              setGtCorrects(gt.corrects ?? "");
+                              setGtRank(gt.rank ?? "");
+                              setGtPercentile(gt.percentile ?? "");
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            }}
+                            className={`text-xs font-bold ${theme.accentText}`}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => {
+                              const nextGts = grandTests.filter((x) => x.id !== gt.id);
+                              setGrandTests(nextGts);
+                              pushToCloud(settings, dailyLogs, nextGts);
+                              if (editingGtId === gt.id) setEditingGtId(null);
+                            }}
+                            className="text-xs font-bold text-rose-400"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: TRAJECTORY & SOURCE SPLIT */}
+            {activeTab === "analytics" && (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div className={`rounded-2xl border p-5 md:col-span-2 ${theme.surface} ${theme.border}`}>
+                  <h3 className="text-base font-bold">Progress Curves</h3>
+                  <p className={`mb-3 text-xs ${theme.textMuted}`}>
+                    Questions, focus minutes, study blocks and rank improvement, with dotted projections to your exam date
+                  </p>
+                  <ProgressChart theme={theme} data={progressData} />
+                </div>
+
+                <div className={`rounded-2xl border p-5 ${theme.surface} ${theme.border}`}>
+                  <h3 className="text-base font-bold">Rank & Percentile Forecast</h3>
+                  <div className="mt-4 space-y-3 text-sm">
+                    <div className="flex justify-between">
+                      <span className={theme.textMuted}>Target Seat</span>
+                      <span className="font-bold">MD Radiodiagnosis (AIR &lt; 1000)</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className={theme.textMuted}>Projected AIR</span>
+                      <span className={`font-extrabold ${analytics.projectedAir <= 1000 ? "text-emerald-400" : theme.text}`}>
+                        AIR #{analytics.projectedAir.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className={theme.textMuted}>Projected Percentile</span>
+                      <span className="font-bold">{analytics.projectedPercentile}%ile</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className={theme.textMuted}>Focus Time Bonus</span>
+                      <span className="font-bold">
+                        −{analytics.focusRankBonus.toLocaleString("en-IN")} ranks ({formatMinutes(analytics.focusTotal)})
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className={theme.textMuted}>14-Day Daily Average</span>
+                      <span className="font-bold">{analytics.recentDailyAvg} Qs/day</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`rounded-2xl border p-5 ${theme.surface} ${theme.border}`}>
+                  <h3 className="text-base font-bold">Source Split</h3>
+                  <div className="mt-4 space-y-3">
+                    {[
+                      { label: "Marrow QBank", count: analytics.marrowTotal, color: "bg-cyan-500" },
+                      { label: "DBMCI T&D", count: analytics.dbmciTotal, color: "bg-emerald-500" },
+                      { label: "Bhatia Calicut", count: analytics.bhatiaTotal, color: "bg-amber-500" },
+                      { label: "Custom Modules", count: analytics.customTotal, color: "bg-purple-500" }
+                    ].map((s) => (
+                      <div key={s.label}>
+                        <div className="mb-1 flex justify-between text-xs font-semibold">
+                          <span>{s.label}</span>
+                          <span>{s.count.toLocaleString()} Qs</span>
+                        </div>
+                        <div className={`h-2.5 w-full overflow-hidden rounded-full ${theme.surfaceAlt}`}>
+                          <div
+                            className={`h-full rounded-full ${s.color}`}
+                            style={{
+                              width: `${
+                                analytics.rawTotal > 0 ? (s.count / analytics.rawTotal) * 100 : 0
+                              }%`
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 5: SETTINGS, DOWNLOAD & ANDROID TABLET INSTALL GUIDE */}
+            {activeTab === "settings" && (
+              <div className="space-y-5">
+                <div className={`rounded-2xl border p-5 ${theme.surface} ${theme.border}`}>
+                  <h2 className="text-base font-bold">1. Download Files for Permanent GitHub Pages Hosting</h2>
+                  <p className={`mt-1 text-xs ${theme.textMuted}`}>
+                    Download both files to your Android Tablet's Downloads folder, then upload them to a public GitHub repo and turn on GitHub Pages.
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={handleDownloadIndexHtml}
+                      className={`rounded-xl px-4 py-3 text-xs font-bold shadow ${theme.accent}`}
+                    >
+                      ⬇️ Download index.html
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadSwJs}
+                      className={`rounded-xl border px-4 py-3 text-xs font-bold ${theme.accentBorder} ${theme.accentSoft} ${theme.accentText}`}
+                    >
+                      ⬇️ Download sw.js
+                    </button>
+                  </div>
+                </div>
+
+                <div className={`rounded-2xl border p-5 ${theme.surface} ${theme.border}`}>
+                  <h2 className="text-base font-bold">2. Study Themes & Parameters</h2>
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                    {Object.values(THEMES).map((t) => (
+                      <button
+                        key={t.id}
+                        onClick={() => {
+                          const nextS = { ...settings, theme: t.id };
+                          setSettings(nextS);
+                          pushToCloud(nextS, dailyLogs, grandTests);
+                        }}
+                        className={`rounded-xl border p-3 text-left text-xs font-bold ${
+                          settings.theme === t.id
+                            ? `${theme.accentBorder} ${theme.accentSoft}`
+                            : `${theme.border} ${theme.surfaceAlt}`
+                        }`}
+                      >
+                        <div>{t.name}</div>
+                        <div className={`text-[10px] font-normal ${theme.textMuted}`}>{t.badge}</div>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                      <label className={`mb-1 block text-xs font-semibold ${theme.textMuted}`}>
+                        Target Questions
+                      </label>
+                      <input
+                        type="number"
+                        value={settings.targetQuestions}
+                        onChange={(e) => {
+                          const nextS = { ...settings, targetQuestions: Number(e.target.value) || 20000 };
+                          setSettings(nextS);
+                          pushToCloud(nextS, dailyLogs, grandTests);
+                        }}
+                        className={`w-full rounded-xl border px-3 py-2 text-sm font-bold ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`mb-1 block text-xs font-semibold ${theme.textMuted}`}>
+                        Exam Date
+                      </label>
+                      <input
+                        type="date"
+                        value={settings.examDate}
+                        onChange={(e) => {
+                          const nextS = { ...settings, examDate: e.target.value };
+                          setSettings(nextS);
+                          pushToCloud(nextS, dailyLogs, grandTests);
+                        }}
+                        className={`w-full rounded-xl border px-3 py-2 text-sm font-bold ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`mb-1 block text-xs font-semibold ${theme.textMuted}`}>
+                        Forgetting Rate / Day
+                      </label>
+                      <input
+                        type="number"
+                        value={settings.forgettingRate}
+                        onChange={(e) => {
+                          const nextS = { ...settings, forgettingRate: Math.max(0, Number(e.target.value)) };
+                          setSettings(nextS);
+                          pushToCloud(nextS, dailyLogs, grandTests);
+                        }}
+                        className={`w-full rounded-xl border px-3 py-2 text-sm font-bold ${theme.border} ${theme.surfaceAlt} ${theme.text}`}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* MOBILE / TABLET BOTTOM NAV */}
+          <nav className={`fixed right-0 bottom-0 left-0 z-30 border-t ${theme.border} ${theme.surface}/95 backdrop-blur-md md:hidden`}>
+            <div className="grid grid-cols-5 py-2 text-[11px] font-bold">
+              {[
+                { id: "dashboard", label: "Home" },
+                { id: "log", label: "Logs" },
+                { id: "gts", label: "GTs" },
+                { id: "analytics", label: "Rank" },
+                { id: "settings", label: "Setup" }
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setActiveTab(t.id)}
+                  className={activeTab === t.id ? theme.accentText : theme.textMuted}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          {/* INSTALL GUIDE MODAL */}
+          {installModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+              <div className={`max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-6 shadow-2xl ${theme.surface} ${theme.border}`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-bold">Install on Android Tablet & Phone</h3>
+                  <button onClick={() => setInstallModalOpen(false)} className="text-sm font-bold opacity-75">
+                    ✕
+                  </button>
+                </div>
+                <div className="mt-4 space-y-3 text-xs leading-relaxed">
+                  <p className={theme.textMuted}>
+                    You do <strong>NOT</strong> upload files to Firebase. Firebase only handles your Google Login & Cloud Sync. GitHub Pages hosts your permanent link:
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={handleDownloadIndexHtml}
+                      className={`flex-1 rounded-xl py-3 font-bold ${theme.accent}`}
+                    >
+                      ⬇️ 1. Download index.html
+                    </button>
+                    <button
+                      onClick={handleDownloadSwJs}
+                      className={`flex-1 rounded-xl border py-3 font-bold ${theme.accentBorder} ${theme.accentSoft} ${theme.accentText}`}
+                    >
+                      ⬇️ 2. Download sw.js
+                    </button>
+                  </div>
+                  <ol className="list-decimal space-y-2 pl-4">
+                    <li>
+                      Open <strong>github.com</strong> on your Android Tablet → tap <strong>+ → New repository</strong> → name it <strong>radiorank</strong> (Public) → tap <strong>Create repository</strong>.
+                    </li>
+                    <li>
+                      Tap <strong>uploading an existing file</strong> → pick both <strong>index.html</strong> and <strong>sw.js</strong> from Downloads → tap <strong>Commit changes</strong>.
+                    </li>
+                    <li>
+                      Go to <strong>Settings → Pages</strong> inside that repo → under Branch select <strong>main</strong> → tap <strong>Save</strong>.
+                    </li>
+                    <li>
+                      Open <strong>https://yourusername.github.io/radiorank</strong> in Chrome on your tablet & phone → tap <strong>⋮ → Install app</strong>!
+                    </li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* GOOGLE SYNC MODAL */}
+          {googleModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+              <div className={`max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border p-6 shadow-2xl ${theme.surface} ${theme.border}`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-bold">Google ID Cloud Sync</h3>
+                  <button onClick={() => setGoogleModalOpen(false)} className="text-sm font-bold opacity-75">
+                    ✕
+                  </button>
+                </div>
+
+                {user && !user.isAnonymous ? (
+                  <div className="mt-4 space-y-4 text-xs">
+                    <div className={`rounded-xl border p-3.5 ${theme.border} ${theme.surfaceAlt}`}>
+                      <div className="font-bold text-emerald-400">🟢 Synced with Google ID</div>
+                      <div className="mt-1">{user.email}</div>
+                    </div>
+                    <button
+                      onClick={handleGoogleSignOut}
+                      className="w-full rounded-xl bg-rose-600 py-2.5 text-sm font-bold text-white"
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-4 space-y-4 text-xs">
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      className="w-full rounded-xl bg-white py-3 text-sm font-bold text-slate-900 shadow"
+                    >
+                      Continue with Google ID
+                    </button>
+
+                    <div className={`rounded-xl border p-3.5 ${theme.border} ${theme.surfaceAlt}`}>
+                      <label className={`block font-bold ${theme.accentText}`}>
+                        Paste firebaseConfig &#123;...&#125; here:
+                      </label>
+                      <textarea
+                        rows="4"
+                        value={customConfigText}
+                        onChange={(e) => setCustomConfigText(e.target.value)}
+                        placeholder={'const firebaseConfig = {\n  apiKey: "...",\n  authDomain: "...",\n  projectId: "..."\n};'}
+                        className={`mt-2 w-full rounded-xl border p-2.5 font-mono text-[11px] ${theme.border} ${theme.surface} ${theme.text}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const parsed = parseFirebaseSnippet(customConfigText);
+                          if (!parsed) {
+                            setAuthError("Could not read firebaseConfig. Copy from { to } in Firebase Project Settings.");
+                            return;
+                          }
+                          setAuthError("");
+                          showToast("Firebase Config saved! Now tap Continue with Google ID.", "success");
+                        }}
+                        className={`mt-2 w-full rounded-xl py-2.5 font-bold ${theme.accent}`}
+                      >
+                        Save Firebase Config
+                      </button>
+                    </div>
+
+                    {authError && <p className="text-xs font-semibold text-rose-400">{authError}</p>}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<RadioRankApp />);
+  
+  </script>
+</body>
+</html>
